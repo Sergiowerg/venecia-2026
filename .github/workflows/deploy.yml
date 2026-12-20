@@ -62,7 +62,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # El runner ubuntu-latest ya trae el SDK de Android (ANDROID_HOME)
       - run: npm ci
       - name: Web para Android + cap sync
         run: npm run android:sync
