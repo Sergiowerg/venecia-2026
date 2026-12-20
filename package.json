@@ -1,0 +1,23 @@
+{
+  "name": "venecia-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Venezia a due: app de viaje (PWA para Android) con plan, mapa navideño, cartera de reservas, tiempo y mareas, traductor y maletas compartidas.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

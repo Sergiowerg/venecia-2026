@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+# Datos personales (códigos de reserva, nombres...) — nunca al repo
+private/
+*.pem
+*.key
