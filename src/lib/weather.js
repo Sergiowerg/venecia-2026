@@ -7,18 +7,18 @@ const CACHE = 'vad:wx'
 export const ZMPS_OFFSET = 30
 
 export const WMO = {
-  0: ['Despejado', '☀️'], 1: ['Casi despejado', '🌤️'], 2: ['Nubes y claros', '⛅'], 3: ['Nublado', '☁️'],
-  45: ['Niebla', '🌫️'], 48: ['Niebla helada', '🌫️'],
-  51: ['Llovizna débil', '🌦️'], 53: ['Llovizna', '🌦️'], 55: ['Llovizna intensa', '🌧️'],
-  56: ['Llovizna helada', '🌧️'], 57: ['Llovizna helada', '🌧️'],
-  61: ['Lluvia débil', '🌧️'], 63: ['Lluvia', '🌧️'], 65: ['Lluvia fuerte', '🌧️'],
-  66: ['Lluvia helada', '🌧️'], 67: ['Lluvia helada', '🌧️'],
-  71: ['Nieve débil', '🌨️'], 73: ['Nieve', '🌨️'], 75: ['Nieve fuerte', '❄️'], 77: ['Granizo fino', '🌨️'],
-  80: ['Chubascos', '🌦️'], 81: ['Chubascos', '🌧️'], 82: ['Chubascos fuertes', '⛈️'],
-  85: ['Chubascos de nieve', '🌨️'], 86: ['Chubascos de nieve', '❄️'],
-  95: ['Tormenta', '⛈️'], 96: ['Tormenta con granizo', '⛈️'], 99: ['Tormenta con granizo', '⛈️'],
+  0: ['Despejado', 'sun'], 1: ['Casi despejado', 'cloud-sun'], 2: ['Nubes y claros', 'cloud-sun'], 3: ['Nublado', 'cloud'],
+  45: ['Niebla', 'cloud-fog'], 48: ['Niebla helada', 'cloud-fog'],
+  51: ['Llovizna débil', 'cloud-drizzle'], 53: ['Llovizna', 'cloud-drizzle'], 55: ['Llovizna intensa', 'cloud-rain'],
+  56: ['Llovizna helada', 'cloud-rain'], 57: ['Llovizna helada', 'cloud-rain'],
+  61: ['Lluvia débil', 'cloud-rain'], 63: ['Lluvia', 'cloud-rain'], 65: ['Lluvia fuerte', 'cloud-rain'],
+  66: ['Lluvia helada', 'cloud-rain'], 67: ['Lluvia helada', 'cloud-rain'],
+  71: ['Nieve débil', 'cloud-snow'], 73: ['Nieve', 'cloud-snow'], 75: ['Nieve fuerte', 'snowflake'], 77: ['Granizo fino', 'cloud-snow'],
+  80: ['Chubascos', 'cloud-drizzle'], 81: ['Chubascos', 'cloud-rain'], 82: ['Chubascos fuertes', 'cloud-lightning'],
+  85: ['Chubascos de nieve', 'cloud-snow'], 86: ['Chubascos de nieve', 'snowflake'],
+  95: ['Tormenta', 'cloud-lightning'], 96: ['Tormenta con granizo', 'cloud-lightning'], 99: ['Tormenta con granizo', 'cloud-lightning'],
 }
-export const wmo = c => WMO[c] || ['—', '🌡️']
+export const wmo = c => WMO[c] || ['—', 'thermometer']
 
 export function cachedWeather() {
   try { return JSON.parse(localStorage.getItem(CACHE)) } catch { return null }
@@ -96,16 +96,16 @@ export function outfit(s) {
   if (!s) return []
   const out = []
   const f = Math.min(s.feelMin ?? s.min, s.min)
-  if (f <= 1) out.push(['🧥', 'Abrigo gordo + camiseta térmica', 'Sensación de hasta ' + Math.round(f) + ' °C: capas, gorro, guantes y bufanda.'])
-  else if (f <= 6) out.push(['🧥', 'Abrigo + jersey', 'Mañanas y noches frías (' + Math.round(f) + ' °C). Bufanda y guantes.'])
-  else if (f <= 11) out.push(['🧶', 'Chaqueta abrigada + jersey', 'Fresco todo el día.'])
-  else out.push(['👕', 'Chaqueta ligera', 'Temperatura suave.'])
-  if (s.rainProb >= 50 || s.rain >= 2) out.push(['☂️', 'Paraguas y calzado impermeable', `${s.rainProb ?? 0}% de probabilidad · ${s.rain?.toFixed(1) ?? 0} mm.`])
-  else if (s.rainProb >= 25) out.push(['🌂', 'Paraguas plegable en la mochila', `${s.rainProb}% de probabilidad de lluvia.`])
-  if (s.wind >= 28) out.push(['🌬️', 'Cortavientos o capucha', `Rachas de viento hasta ${Math.round(s.wind)} km/h en la laguna: los paraguas sufren.`])
-  if (s.hum >= 85) out.push(['💧', 'Humedad alta', `${s.hum}% de humedad: el frío se nota más. Capas transpirables; posible niebla en la laguna.`])
-  if (s.tideMax >= 110) out.push(['🥾', 'Botas de agua o cubrebotas', `Marea prevista ~${s.tideMax} cm. En las tiendas venden cubrebotas desechables.`])
-  else if (s.tideMax >= 90) out.push(['👟', 'Calzado que no cale', `Marea ~${s.tideMax} cm: lo más bajo de San Marco puede mojarse en el pico.`])
-  out.push(['👟', 'Calzado cómodo', 'Venecia se recorre a pie: más de 400 puentes con escalones.'])
+  if (f <= 1) out.push(['shirt', 'Abrigo gordo + camiseta térmica', 'Sensación de hasta ' + Math.round(f) + ' °C: capas, gorro, guantes y bufanda.'])
+  else if (f <= 6) out.push(['shirt', 'Abrigo + jersey', 'Mañanas y noches frías (' + Math.round(f) + ' °C). Bufanda y guantes.'])
+  else if (f <= 11) out.push(['shirt', 'Chaqueta abrigada + jersey', 'Fresco todo el día.'])
+  else out.push(['shirt', 'Chaqueta ligera', 'Temperatura suave.'])
+  if (s.rainProb >= 50 || s.rain >= 2) out.push(['umbrella', 'Paraguas y calzado impermeable', `${s.rainProb ?? 0}% de probabilidad · ${s.rain?.toFixed(1) ?? 0} mm.`])
+  else if (s.rainProb >= 25) out.push(['umbrella', 'Paraguas plegable en la mochila', `${s.rainProb}% de probabilidad de lluvia.`])
+  if (s.wind >= 28) out.push(['wind', 'Cortavientos o capucha', `Rachas de viento hasta ${Math.round(s.wind)} km/h en la laguna: los paraguas sufren.`])
+  if (s.hum >= 85) out.push(['droplets', 'Humedad alta', `${s.hum}% de humedad: el frío se nota más. Capas transpirables; posible niebla en la laguna.`])
+  if (s.tideMax >= 110) out.push(['footprints', 'Botas de agua o cubrebotas', `Marea prevista ~${s.tideMax} cm. En las tiendas venden cubrebotas desechables.`])
+  else if (s.tideMax >= 90) out.push(['footprints', 'Calzado que no cale', `Marea ~${s.tideMax} cm: lo más bajo de San Marco puede mojarse en el pico.`])
+  out.push(['footprints', 'Calzado cómodo', 'Venecia se recorre a pie: más de 400 puentes con escalones.'])
   return out
 }

@@ -7,7 +7,7 @@ import { romeNow, toMin, navigate, vibrate } from '../lib/util.js'
 import { useWeather } from './Weather.jsx'
 import { daySummary, wmo } from '../lib/weather.js'
 import { Sheet, Field, toast } from './Sheet.jsx'
-import { IcPlus, IcPin, IcTicket, IcCheck } from './Icons.jsx'
+import { Ic, ICON_CHOICES } from './Ic.jsx'
 
 export function Plan({ params }) {
   useStore(s => s.items)
@@ -24,7 +24,7 @@ export function Plan({ params }) {
     <div class="plan">
       <header class="pagehead">
         <h1>Plan</h1>
-        <p class="muted">{DAY_INFO[day].emoji} {DAY_INFO[day].title}</p>
+        <p class="muted inl"><Ic name={DAY_INFO[day].icon} size={15} /> {DAY_INFO[day].title}</p>
       </header>
 
       <div class="days" role="tablist">
@@ -33,7 +33,7 @@ export function Plan({ params }) {
           return (
             <button key={d} role="tab" aria-selected={d === day} class={'day' + (d === day ? ' on' : '')} onClick={() => { setDay(d); vibrate(6) }}>
               <span class="dl">{DAY_INFO[d].label}</span>
-              <span class="dw">{s ? `${wmo(s.code)[1]} ${Math.round(s.max)}°` : DAY_INFO[d].emoji}</span>
+              <span class="dw">{s ? <><Ic name={wmo(s.code)[1]} size={14} /> {Math.round(s.max)}°</> : <Ic name={DAY_INFO[d].icon} size={14} />}</span>
             </button>
           )
         })}
@@ -48,18 +48,18 @@ export function Plan({ params }) {
           return (
             <li key={e.id} class={'ev stagger' + (e.src === 'booking' ? ' is-book' : '') + (past || e.done ? ' past' : '') + (live ? ' live' : '')} style={`--i:${i}`}>
               <div class="ev-time">{e.time || '··:··'}{e.end && <small>{e.end}</small>}</div>
-              <div class="ev-dot">{e.icon || '•'}</div>
+              <div class="ev-dot"><Ic name={e.icon} size={16} /></div>
               <div class="ev-body" onClick={() => e.src === 'booking' ? navigate('cartera', { open: e.id }) : setEdit(e)}>
                 <h3>{e.title}</h3>
-                {e.src === 'booking' && <span class="pill" style={{ '--c': BOOK_TYPES[e.type]?.color }}><IcTicket size={13} /> Reserva{e.status === 'pending' ? ' · pendiente' : ''}</span>}
+                {e.src === 'booking' && <span class="pill" style={{ '--c': BOOK_TYPES[e.type]?.color }}><Ic name="ticket" size={13} /> Reserva{e.status === 'pending' ? ' · pendiente' : ''}</span>}
                 {e.place && e.src === 'booking' && <p class="muted small">{e.place}</p>}
                 {e.notes && <p class="notes">{e.notes}</p>}
                 <div class="ev-actions">
-                  {poi && <button class="chip" onClick={ev => { ev.stopPropagation(); navigate('mapa', { f: poi.id }) }}><IcPin size={14} /> {poi.name.split('·')[0].trim()}</button>}
-                  {e.poi === 'home' && <button class="chip" onClick={ev => { ev.stopPropagation(); navigate('mapa', { f: 'home' }) }}><IcPin size={14} /> Casa</button>}
+                  {poi && <button class="chip" onClick={ev => { ev.stopPropagation(); navigate('mapa', { f: poi.id }) }}><Ic name="map-pin" size={14} /> {poi.name.split('·')[0].trim()}</button>}
+                  {e.poi === 'home' && <button class="chip" onClick={ev => { ev.stopPropagation(); navigate('mapa', { f: 'home' }) }}><Ic name="house" size={14} /> Casa</button>}
                   {e.src === 'plan' && (
                     <button class={'chip' + (e.done ? ' on' : '')} onClick={ev => { ev.stopPropagation(); upsert('plan', e.id, { done: !e.done }); vibrate(10) }}>
-                      <IcCheck size={14} /> {e.done ? 'Hecho' : 'Hecho?'}
+                      <Ic name="check" size={14} /> {e.done ? 'Hecho' : '¿Hecho?'}
                     </button>
                   )}
                 </div>
@@ -67,10 +67,10 @@ export function Plan({ params }) {
             </li>
           )
         })}
-        {!evs.length && <li class="empty">Nada planeado aún. ¡Añade algo! ✨</li>}
+        {!evs.length && <li class="empty">Nada planeado aún. ¡Añade algo!</li>}
       </ol>
 
-      <button class="fab" onClick={() => setEdit({ day, time: '', title: '', icon: '📍' })} aria-label="Añadir al plan"><IcPlus /></button>
+      <button class="fab" onClick={() => setEdit({ day, time: '', title: '', icon: 'map-pin' })} aria-label="Añadir al plan"><Ic name="plus" size={26} /></button>
 
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Editar plan' : 'Añadir al plan'}>
         {close => edit && <PlanForm item={edit} close={close} />}
@@ -79,13 +79,12 @@ export function Plan({ params }) {
   )
 }
 
-const EMOJIS = ['📍', '🚶', '⛴️', '🍝', '🍷', '☕', '🎄', '⛪', '🏛️', '🛍️', '📸', '🏠', '🛒', '🌉', '✨', '🎭']
 
 function PlanForm({ item, close }) {
   const [f, setF] = useState({ ...item })
   const set = k => e => setF({ ...f, [k]: e.currentTarget.value })
   return (
-    <form class="form" onSubmit={e => { e.preventDefault(); if (!f.title.trim()) return; upsert('plan', f.id, f); toast('Guardado ✓'); close() }}>
+    <form class="form" onSubmit={e => { e.preventDefault(); if (!f.title.trim()) return; upsert('plan', f.id, f); toast('Guardado'); close() }}>
       <Field label="Qué"><input class="field" value={f.title} onInput={set('title')} placeholder="Ej. Spritz en Campo Santa Margherita" required /></Field>
       <div class="row2">
         <Field label="Día">
@@ -95,13 +94,13 @@ function PlanForm({ item, close }) {
         <Field label="Hasta"><input class="field" type="time" value={f.end || ''} onInput={set('end')} /></Field>
       </div>
       <Field label="Icono">
-        <div class="emoji-pick">{EMOJIS.map(e => <button type="button" key={e} class={f.icon === e ? 'on' : ''} onClick={() => setF({ ...f, icon: e })}>{e}</button>)}</div>
+        <div class="emoji-pick">{ICON_CHOICES.map(e => <button type="button" key={e} class={f.icon === e ? 'on' : ''} onClick={() => setF({ ...f, icon: e })} aria-label={e}><Ic name={e} size={20} /></button>)}</div>
       </Field>
       <Field label="Lugar (del mapa)">
         <select class="field" value={f.poi || ''} onChange={set('poi')}>
           <option value="">— ninguno —</option>
-          <option value="home">🏠 Casa</option>
-          {Object.values(poiById).map(p => <option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
+          <option value="home">Casa (apartamento)</option>
+          {Object.values(poiById).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </Field>
       <Field label="Notas"><textarea class="field" rows={3} value={f.notes || ''} onInput={set('notes')} /></Field>

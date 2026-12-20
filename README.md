@@ -1,6 +1,6 @@
-# 🛶 Venezia a due
+# Venezia a due
 
-App de viaje para dos (PWA instalable en Android) para Venecia, 23–26 de diciembre de 2026.
+App de viaje para dos (app Android nativa + web instalable) para Venecia, 23–26 de diciembre de 2026.
 
 - **Hoy**: cuenta atrás, próximo plan, tiempo del día y qué ponerse.
 - **Plan**: horario día a día que mezcla el plan y las reservas, con “ahora” en vivo.
@@ -11,43 +11,54 @@ App de viaje para dos (PWA instalable en Android) para Venecia, 23–26 de dicie
 - **Murano · Torcello · Burano**: guía para el 24 con ruta e imprescindibles.
 - **Maletas**: lista de cada uno y compartida, con maleta animada que se llena.
 
-Acceso privado con **nombre + PIN**, máximo **2 personas**. Los datos se sincronizan entre los dos móviles y funcionan sin conexión.
+Acceso privado con **nombre + PIN**, máximo **2 personas**. Los datos se sincronizan en tiempo real entre los dos móviles (Firebase) y funcionan sin conexión. Todos los iconos son vectoriales ([Lucide](https://lucide.dev), licencia ISC); la app no usa emojis.
 
-## 🔒 Qué NO hay en este repositorio
+## Qué NO hay en este repositorio
 
-Ni claves, ni nombres completos, ni códigos de reserva, ni nº de billetes. Esos datos:
+Ni claves, ni nombres completos, ni códigos de reserva, ni nº de billetes:
 
-- Las claves de Supabase van como **secrets de GitHub Actions**.
-- Los códigos de reserva se importan desde la app (Ajustes → *Importar archivo*) con un JSON que se guarda **fuera del repo** (`private/` está en `.gitignore`) y viven solo en vuestra base de datos.
+- La configuración de Firebase va en `.env.local` (ignorado por git) y como **secrets de GitHub Actions**.
+- Los códigos de reserva se importan desde la app (Ajustes → *Importar archivo*) con un JSON que se guarda **fuera del repo** (`private/` está en `.gitignore`).
 
-## Puesta en marcha (una vez)
+## App Android (Android Studio)
 
-1. **Supabase** (gratis): crea un proyecto → *SQL Editor* → pega y ejecuta [`supabase/schema.sql`](supabase/schema.sql).
-2. En Supabase → *Project Settings → API keys*: copia la **Project URL** y la clave **publishable / anon**.
-3. En GitHub → *Settings → Secrets and variables → Actions* → crea:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-4. En GitHub → *Settings → Pages* → *Source*: **GitHub Actions**.
-5. Re-ejecuta el workflow *Desplegar en GitHub Pages* (pestaña *Actions*). La app queda en `https://<usuario>.github.io/<repo>/`.
-6. Abre esa URL en **Chrome de Android** → ⋮ → **Instalar app**.
-7. Cada uno crea su perfil con su PIN (el tercero ya no puede registrarse).
-8. Uno de los dos importa el JSON privado de reservas (Ajustes → Importar archivo).
+El proyecto nativo está en [`android/`](android) (Capacitor 8). Requisitos: Android Studio (trae Java y el SDK) y Node 22.
 
-Sin los secrets, la app funciona igual en **modo local** (datos solo en ese móvil).
+```bash
+npm install
+npm run apk            # compila la web, sincroniza y genera android/app/build/outputs/apk/debug/app-debug.apk
+npm run android:open   # abre el proyecto en Android Studio (botón Run para instalar en el móvil por USB)
+```
 
-### Seguridad de la base de datos
+Para instalar el APK en el móvil: pásalo al teléfono y ábrelo (Android pedirá permitir “instalar apps de origen desconocido”).
+Cada vez que se sube a `main`, GitHub Actions también genera el APK (pestaña *Actions* → último run → artefacto `venezia-a-due-apk`).
 
-- Tablas con RLS activado y sin políticas: la clave pública no puede leerlas.
-- Todo pasa por funciones `app_*` que exigen un token de sesión.
-- PIN con bcrypt; 5 fallos seguidos bloquean ese usuario 15 min.
+Otros scripts: `npm run android:sync` (copiar cambios web a Android) y `npm run android:assets` (regenerar icono y pantalla de arranque desde `public/icon.svg`).
+
+## Firebase (base de datos y acceso)
+
+- **Auth** con email/contraseña: cada perfil es una cuenta interna; la contraseña se deriva del PIN. Firebase bloquea temporalmente tras muchos intentos fallidos.
+- **Firestore**: `meta/members` (máximo 2 perfiles, solo nombre y color) e `items/*` (plan, reservas, maletas…).
+- Reglas en [`firebase/firestore.rules`](firebase/firestore.rules): solo los 2 miembros leen y escriben; nadie puede añadirse como tercero.
+
+Desplegar reglas y proveedores (con la CLI de Firebase y sesión iniciada):
+
+```bash
+firebase deploy --only firestore,auth
+```
+
+## Web (GitHub Pages)
+
+Mismo código, desplegado en cada push. La URL es `https://<usuario>.github.io/<repo>/` y se puede instalar desde Chrome (⋮ → Instalar app).
+Secrets necesarios en GitHub: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`.
+Sin ellos, la app funciona en **modo local** (datos solo en ese móvil).
 
 ## Desarrollo
 
 ```bash
 npm install
-cp .env.example .env   # opcional: tus claves de Supabase
+cp .env.example .env.local   # rellena la configuración web de Firebase
 npm run dev
-npm run build
 ```
 
 ## Fuentes de datos

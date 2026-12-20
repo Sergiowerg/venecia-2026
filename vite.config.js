@@ -5,11 +5,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 // En GitHub Pages la app vive en /<repo>/ ; el workflow pasa BASE_PATH.
 const base = process.env.BASE_PATH || '/'
 
-export default defineConfig({
-  base,
+// `vite build --mode android` genera la versión para la app nativa (sin service worker).
+export default defineConfig(({ mode }) => ({
+  base: mode === 'android' ? '/' : base,
   plugins: [
     preact(),
     VitePWA({
+      disable: mode === 'android',
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -54,4 +56,4 @@ export default defineConfig({
     }),
   ],
   build: { target: 'es2020', cssCodeSplit: false },
-})
+}))

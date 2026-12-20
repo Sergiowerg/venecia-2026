@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
-import { IcX } from './Icons.jsx'
+import { Ic } from './Ic.jsx'
 
 // Hoja inferior (bottom sheet) con animación; se cierra con el botón atrás de Android
 export function Sheet({ open, onClose, title, children }) {
@@ -25,7 +25,7 @@ export function Sheet({ open, onClose, title, children }) {
         <div class="grab" />
         <div class="sheet-h">
           <h2>{title}</h2>
-          <button class="icon-btn" onClick={() => doClose()} aria-label="Cerrar"><IcX /></button>
+          <button class="icon-btn" onClick={() => doClose()} aria-label="Cerrar"><Ic name="x" size={20} /></button>
         </div>
         <div class="sheet-b">{typeof children === 'function' ? children(doClose) : children}</div>
       </div>

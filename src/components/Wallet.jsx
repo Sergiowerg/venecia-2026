@@ -5,7 +5,7 @@ import { poiById } from '../data/pois.js'
 import { BOOK_TYPES } from '../lib/events.js'
 import { romeDate, dayLabel, navigate, vibrate } from '../lib/util.js'
 import { Sheet, Field, toast } from './Sheet.jsx'
-import { IcPlus, IcCopy, IcPin, IcLink, IcEdit } from './Icons.jsx'
+import { Ic } from './Ic.jsx'
 
 export function Wallet({ params }) {
   const all = useList('booking')
@@ -24,7 +24,7 @@ export function Wallet({ params }) {
     <div class="wallet">
       <header class="pagehead">
         <h1>Cartera</h1>
-        <p class="muted">{all.length} reservas · {pend ? `${pend} por completar` : 'todo listo ✓'}</p>
+        <p class="muted">{all.length} reservas · {pend ? `${pend} por completar` : 'todo listo'}</p>
       </header>
       <div class="chips scroll-x">
         {[['todas', 'Todas'], ['prox', 'Próximas'], ['pend', 'Pendientes'], ['pas', 'Pasadas']].map(([k, l]) => (
@@ -41,7 +41,7 @@ export function Wallet({ params }) {
           return (
             <article id={b.id} key={b.id} class={'ticket stagger' + (isOpen ? ' open' : '') + (past ? ' past' : '')} style={`--i:${i};--c:${t.color}`}>
               <button class="t-main" onClick={() => { setOpen(isOpen ? null : b.id); vibrate(6) }} aria-expanded={isOpen}>
-                <div class="t-ic">{t.emoji}</div>
+                <div class="t-ic"><Ic name={t.icon} size={24} /></div>
                 <div class="t-info">
                   <span class="t-type">{t.label}{b.status === 'pending' && <em class="pend"> · pendiente</em>}</span>
                   <h3>{b.title}</h3>
@@ -53,19 +53,19 @@ export function Wallet({ params }) {
                 <div class="t-more">
                   <div class="perf" />
                   {b.code
-                    ? <button class="code" onClick={() => { navigator.clipboard?.writeText(b.code); toast('Código copiado'); vibrate(10) }}><span>{b.code}</span><IcCopy size={18} /></button>
-                    : <p class="muted small">Sin código guardado. Añádelo con ✏️ o importa los datos privados en Ajustes.</p>}
-                  {b.place && <p>📍 {b.place}</p>}
-                  {b.people && <p>👥 {b.people} personas{b.price ? ' · 💶 ' + b.price : ''}</p>}
-                  {!b.people && b.price && <p>💶 {b.price}</p>}
+                    ? <button class="code" onClick={() => { navigator.clipboard?.writeText(b.code); toast('Código copiado'); vibrate(10) }}><span>{b.code}</span><Ic name="copy" size={18} /></button>
+                    : <p class="muted small">Sin código guardado. Añádelo en Editar o importa los datos privados en Ajustes.</p>}
+                  {b.place && <p class="inl"><Ic name="map-pin" size={15} /> {b.place}</p>}
+                  {b.people && <p class="inl"><Ic name="users" size={15} /> {b.people} personas{b.price ? ' · ' + b.price : ''}</p>}
+                  {!b.people && b.price && <p class="inl"><Ic name="euro" size={15} /> {b.price}</p>}
                   {b.notes && <p class="notes">{b.notes}</p>}
-                  {b.private && <p class="notes priv">🔒 {b.private}</p>}
+                  {b.private && <p class="notes priv inl"><Ic name="lock" size={14} /> {b.private}</p>}
                   <div class="ev-actions">
-                    {poi && <button class="chip" onClick={() => navigate('mapa', { f: poi.id })}><IcPin size={14} /> Mapa</button>}
-                    {b.poi === 'home' && <button class="chip" onClick={() => navigate('mapa', { f: 'home' })}><IcPin size={14} /> Casa</button>}
-                    {b.link && <a class="chip" href={b.link} target="_blank" rel="noopener"><IcLink size={14} /> Abrir</a>}
-                    <button class="chip" onClick={() => setEdit(b)}><IcEdit size={14} /> Editar</button>
-                    {b.status === 'pending' && <button class="chip" onClick={() => { upsert('booking', b.id, { status: 'confirmed' }); toast('¡Confirmada! 🎉') }}>✓ Confirmar</button>}
+                    {poi && <button class="chip" onClick={() => navigate('mapa', { f: poi.id })}><Ic name="map-pin" size={14} /> Mapa</button>}
+                    {b.poi === 'home' && <button class="chip" onClick={() => navigate('mapa', { f: 'home' })}><Ic name="house" size={14} /> Casa</button>}
+                    {b.link && <a class="chip" href={b.link} target="_blank" rel="noopener"><Ic name="link" size={14} /> Abrir</a>}
+                    <button class="chip" onClick={() => setEdit(b)}><Ic name="pencil" size={14} /> Editar</button>
+                    {b.status === 'pending' && <button class="chip" onClick={() => { upsert('booking', b.id, { status: 'confirmed' }); toast('¡Confirmada!') }}><Ic name="check" size={14} /> Confirmar</button>}
                   </div>
                 </div>
               )}
@@ -75,7 +75,7 @@ export function Wallet({ params }) {
         {!shown.length && <p class="empty">Nada por aquí.</p>}
       </div>
 
-      <button class="fab" onClick={() => setEdit({ type: 'museum', title: '', date: TRIP.days[0], time: '', status: 'confirmed' })} aria-label="Añadir reserva"><IcPlus /></button>
+      <button class="fab" onClick={() => setEdit({ type: 'museum', title: '', date: TRIP.days[0], time: '', status: 'confirmed' })} aria-label="Añadir reserva"><Ic name="plus" size={26} /></button>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Editar reserva' : 'Nueva reserva'}>
         {close => edit && <BookingForm item={edit} close={close} />}
       </Sheet>
@@ -87,9 +87,9 @@ function BookingForm({ item, close }) {
   const [f, setF] = useState({ ...item })
   const set = k => e => setF({ ...f, [k]: e.currentTarget.value })
   return (
-    <form class="form" onSubmit={e => { e.preventDefault(); if (!f.title.trim()) return; upsert('booking', f.id, f); toast('Reserva guardada ✓'); close() }}>
+    <form class="form" onSubmit={e => { e.preventDefault(); if (!f.title.trim()) return; upsert('booking', f.id, f); toast('Reserva guardada'); close() }}>
       <Field label="Tipo">
-        <div class="emoji-pick">{Object.entries(BOOK_TYPES).map(([k, t]) => <button type="button" key={k} class={f.type === k ? 'on' : ''} onClick={() => setF({ ...f, type: k })} title={t.label}>{t.emoji}</button>)}</div>
+        <div class="emoji-pick">{Object.entries(BOOK_TYPES).map(([k, t]) => <button type="button" key={k} class={f.type === k ? 'on' : ''} onClick={() => setF({ ...f, type: k })} title={t.label} aria-label={t.label}><Ic name={t.icon} size={20} /></button>)}</div>
       </Field>
       <Field label="Nombre"><input class="field" value={f.title} onInput={set('title')} required /></Field>
       <div class="row2">

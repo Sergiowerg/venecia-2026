@@ -8,13 +8,27 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "android:assets": "node scripts/make-android-assets.mjs && capacitor-assets generate --android --iconBackgroundColor #0b1430 --splashBackgroundColor #0b1430 --splashBackgroundColorDark #0b1430",
+    "android:sync": "vite build --mode android && cap sync android",
+    "android:open": "cap open android",
+    "apk": "node scripts/apk.mjs"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^8.0.0",
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/splash-screen": "^8.0.2",
+    "firebase": "^13.5.1",
     "leaflet": "^1.9.4",
+    "lucide": "^1.94.0",
     "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.7.1",
     "@preact/preset-vite": "^2.10.6",
     "sharp": "^0.35.6",
     "vite": "^8.4.4",

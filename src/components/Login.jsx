@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { refreshUsers, login, register, errorText, REMOTE } from '../lib/store.js'
 import { vibrate } from '../lib/util.js'
 import { Gondola } from './Snow.jsx'
+import { Ic } from './Ic.jsx'
 
 const COLORS = ['#ff5d73', '#3fd3b5', '#7aa2ff', '#f6c66b', '#c98bff']
 
@@ -69,7 +70,7 @@ export function Login() {
             ))}
             {slots > 0 && (
               <button class="who add" onClick={() => { setMode('new'); setNameDone(false); setPin2(null); setPin('') }}>
-                <span class="avatar">＋</span><span>Soy nuevo/a</span>
+                <span class="avatar"><Ic name="plus" size={22} /></span><span>Soy nuevo/a</span>
               </button>
             )}
           </div>
@@ -101,7 +102,7 @@ export function Login() {
           <div class="pad">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => (
               <button key={k} class={'key' + (k === 'ok' ? ' ok' : '') + (k === 'del' ? ' del' : '')} onClick={() => press(k)} disabled={k === 'ok' && pin.length < 4}>
-                {k === 'del' ? '⌫' : k === 'ok' ? (busy ? '…' : '→') : k}
+                {k === 'del' ? <Ic name="delete" size={24} /> : k === 'ok' ? (busy ? '…' : <Ic name="arrow-right" size={24} />) : k}
               </button>
             ))}
           </div>

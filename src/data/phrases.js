@@ -1,6 +1,6 @@
 // Frases útiles · [español, italiano, pronunciación aproximada]
 export const PHRASES = [
-  { id: 'basico', title: 'Lo básico', emoji: '👋', items: [
+  { id: 'basico', title: 'Lo básico', icon: 'hand', items: [
     ['Buenos días', 'Buongiorno', 'buon-YOR-no'],
     ['Buenas tardes / noches', 'Buonasera', 'buo-na-SÉ-ra'],
     ['Hola / adiós (informal)', 'Ciao', 'chao'],
@@ -15,7 +15,7 @@ export const PHRASES = [
     ['Somos españoles', 'Siamo spagnoli', 'SIA-mo spa-ÑÓ-li'],
     ['¿Nos hace una foto, por favor?', 'Ci fa una foto, per favore?', 'chi fa u-na FO-to'],
   ]},
-  { id: 'comer', title: 'Restaurante y bar', emoji: '🍝', items: [
+  { id: 'comer', title: 'Restaurante y bar', icon: 'utensils', items: [
     ['Una mesa para dos, por favor', 'Un tavolo per due, per favore', 'un TA-vo-lo per DU-e'],
     ['Tenemos una reserva a nombre de…', 'Abbiamo una prenotazione a nome di…', 'ab-BIA-mo u-na pre-no-ta-TSIÓ-ne a NÓ-me di'],
     ['La carta, por favor', 'Il menù, per favore', 'il me-NU'],
@@ -35,7 +35,7 @@ export const PHRASES = [
     ['Un helado de pistacho, en tarrina / cucurucho', 'Un gelato al pistacchio, in coppetta / cono', 'yel-A-to al pis-TAK-kio, cop-PET-ta / CO-no'],
     ['¿Dónde está el baño?', 'Dov’è il bagno?', 'do-VÉ il BA-ño'],
   ]},
-  { id: 'moverse', title: 'Vaporetto y orientarse', emoji: '⛴️', items: [
+  { id: 'moverse', title: 'Vaporetto y orientarse', icon: 'ship', items: [
     ['¿Dónde está la parada del vaporetto?', 'Dov’è la fermata del vaporetto?', 'do-VÉ la fer-MA-ta del va-po-RET-to'],
     ['¿Este vaporetto va a Murano?', 'Questo vaporetto va a Murano?', 'CUES-to va-po-RET-to va a mu-RA-no'],
     ['Dos billetes para…', 'Due biglietti per…', 'DU-e bi-LIET-ti per'],
@@ -47,7 +47,7 @@ export const PHRASES = [
     ['La parada del bus al aeropuerto', 'La fermata dell’autobus per l’aeroporto', 'la fer-MA-ta del-LAU-to-bus per la-e-ro-POR-to'],
     ['Nos hemos perdido', 'Ci siamo persi', 'chi SIA-mo PER-si'],
   ]},
-  { id: 'compras', title: 'Compras', emoji: '🛍️', items: [
+  { id: 'compras', title: 'Compras', icon: 'shopping-bag', items: [
     ['¿Cuánto cuesta?', 'Quanto costa?', 'CUAN-to COS-ta'],
     ['Solo estoy mirando', 'Sto solo guardando', 'sto SO-lo guar-DAN-do'],
     ['¿Es cristal de Murano auténtico?', 'È vetro di Murano autentico?', 'e VE-tro di mu-RA-no au-TEN-ti-co'],
@@ -57,14 +57,14 @@ export const PHRASES = [
     ['¿Tiene otra talla / otro color?', 'Avete un’altra taglia / un altro colore?', 'a-VE-te u-NAL-tra TA-lia / un AL-tro co-LO-re'],
     ['¿Dónde hay un supermercado?', 'Dove c’è un supermercato?', 'DO-ve che un su-per-mer-CA-to'],
   ]},
-  { id: 'casa', title: 'Apartamento', emoji: '🏠', items: [
+  { id: 'casa', title: 'Apartamento', icon: 'house', items: [
     ['Tenemos una reserva', 'Abbiamo una prenotazione', 'ab-BIA-mo u-na pre-no-ta-TSIÓ-ne'],
     ['¿A qué hora es el check-out?', 'A che ora è il check-out?', 'a ke O-ra e il check-out'],
     ['¿Podemos dejar las maletas?', 'Possiamo lasciare le valigie?', 'pos-SIA-mo la-SHA-re le va-LI-ye'],
     ['La calefacción no funciona', 'Il riscaldamento non funziona', 'il ris-cal-da-MEN-to non fun-TSIÓ-na'],
     ['¿Cuál es la contraseña del wifi?', 'Qual è la password del wifi?', 'cua-LÉ la pas-sword del UAI-fai'],
   ]},
-  { id: 'navidad', title: 'Navidad', emoji: '🎄', items: [
+  { id: 'navidad', title: 'Navidad', icon: 'tree', items: [
     ['¡Feliz Navidad!', 'Buon Natale!', 'buon na-TA-le'],
     ['¡Felices fiestas!', 'Buone feste!', 'BUO-ne FES-te'],
     ['¡Feliz año nuevo!', 'Felice anno nuovo!', 'fe-LI-che AN-no NUO-vo'],
@@ -74,7 +74,7 @@ export const PHRASES = [
     ['Dos entradas, por favor', 'Due biglietti, per favore', 'DU-e bi-LIET-ti'],
     ['Te quiero', 'Ti amo', 'ti A-mo'],
   ]},
-  { id: 'urgencias', title: 'Urgencias', emoji: '🆘', items: [
+  { id: 'urgencias', title: 'Urgencias', icon: 'siren', items: [
     ['¡Ayuda!', 'Aiuto!', 'a-YU-to'],
     ['Llame a una ambulancia', 'Chiami un’ambulanza', 'KIA-mi u-nam-bu-LAN-tsa'],
     ['Necesito un médico', 'Ho bisogno di un medico', 'o bi-SO-ño di un ME-di-co'],

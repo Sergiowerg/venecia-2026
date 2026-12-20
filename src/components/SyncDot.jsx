@@ -1,5 +1,5 @@
 import { useStore, sync, REMOTE } from '../lib/store.js'
-import { IcSync } from './Icons.jsx'
+import { Ic } from './Ic.jsx'
 
 export function SyncDot() {
   const syncing = useStore(s => s.syncing)
@@ -10,7 +10,7 @@ export function SyncDot() {
   const title = { off: 'Sin conexión: se guarda y se sincroniza al volver', err: error, busy: 'Sincronizando…', ok: 'Sincronizado' }[state]
   return (
     <button class={'sync-dot ' + state} onClick={() => sync()} title={title} aria-label={title}>
-      <IcSync size={16} />
+      <Ic name={state === 'off' ? 'wifi-off' : 'refresh'} size={16} />
     </button>
   )
 }

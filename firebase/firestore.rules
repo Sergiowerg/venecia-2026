@@ -1,0 +1,54 @@
+rules_version = '2';
+// Venezia a due: solo dos personas pueden registrarse y solo ellas leen/escriben los datos.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function membersDoc() { return get(/databases/$(db)/documents/meta/members); }
+    function isMember() {
+      return request.auth != null && exists(/databases/$(db)/documents/meta/members)
+        && request.auth.uid in membersDoc().data.uids;
+    }
+    function validProfile(p) {
+      return p.keys().hasOnly(['uid', 'name', 'color', 'login'])
+        && p.uid == request.auth.uid
+        && p.name is string && p.name.size() >= 2 && p.name.size() <= 24
+        && p.color is string && p.color.size() <= 9
+        && p.login is string && p.login == request.auth.token.email;
+    }
+
+    // Lista pública de perfiles (nombre y color) para la pantalla de entrada. Máximo 2.
+    match /meta/members {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uids', 'users'])
+        && request.resource.data.uids == [request.auth.uid]
+        && request.resource.data.users.size() == 1
+        && validProfile(request.resource.data.users[0]);
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uids', 'users'])
+        && resource.data.uids.size() == 1
+        && !(request.auth.uid in resource.data.uids)
+        && request.resource.data.uids == resource.data.uids.concat([request.auth.uid])
+        && request.resource.data.users.size() == 2
+        && request.resource.data.users[0] == resource.data.users[0]
+        && validProfile(request.resource.data.users[1]);
+      allow delete: if false;
+    }
+
+    // Plan, reservas, maletas, lugares visitados…
+    match /items/{id} {
+      allow read: if isMember();
+      allow write: if isMember()
+        && request.resource.data.keys().hasOnly(['kind', 'data', 'deleted', 'updated_at', 'updated_by'])
+        && request.resource.data.kind is string && request.resource.data.kind.size() <= 20
+        && request.resource.data.data is map
+        && request.resource.data.deleted is bool
+        && request.resource.data.updated_by == request.auth.uid
+        && id.size() <= 80;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

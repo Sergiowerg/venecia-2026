@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { lazy, Suspense } from 'preact/compat'
 import { useStore, sync } from '../lib/store.js'
 import { SyncDot } from './SyncDot.jsx'
-import { IcHome, IcCal, IcMap, IcTicket, IcGrid, IcBack } from './Icons.jsx'
+import { Ic } from './Ic.jsx'
 import { Login } from './Login.jsx'
 import { Home } from './Home.jsx'
 import { Plan } from './Plan.jsx'
@@ -18,11 +18,11 @@ import { Snow } from './Snow.jsx'
 const MapView = lazy(() => import('./MapView.jsx'))
 
 const TABS = [
-  { id: 'hoy', label: 'Hoy', Icon: IcHome },
-  { id: 'plan', label: 'Plan', Icon: IcCal },
-  { id: 'mapa', label: 'Mapa', Icon: IcMap },
-  { id: 'cartera', label: 'Cartera', Icon: IcTicket },
-  { id: 'mas', label: 'Más', Icon: IcGrid },
+  { id: 'hoy', label: 'Hoy', icon: 'house' },
+  { id: 'plan', label: 'Plan', icon: 'calendar' },
+  { id: 'mapa', label: 'Mapa', icon: 'map' },
+  { id: 'cartera', label: 'Cartera', icon: 'ticket' },
+  { id: 'mas', label: 'Más', icon: 'grid' },
 ]
 const SUB = {
   tiempo: ['Tiempo y mareas', Weather],
@@ -66,7 +66,7 @@ export function App() {
     <div class={'shell' + (route === 'mapa' ? ' is-map' : '')}>
       {sub && (
         <header class="subbar">
-          <button class="icon-btn" onClick={() => history.length > 1 ? history.back() : (location.hash = '#/mas')} aria-label="Volver"><IcBack /></button>
+          <button class="icon-btn" onClick={() => history.length > 1 ? history.back() : (location.hash = '#/mas')} aria-label="Volver"><Ic name="back" size={24} /></button>
           <h1>{sub[0]}</h1>
           <SyncDot />
         </header>
@@ -75,7 +75,7 @@ export function App() {
       <nav class="tabbar">
         {TABS.map(t => (
           <a key={t.id} href={'#/' + t.id} class={'tab' + (activeTab === t.id ? ' on' : '')} aria-label={t.label}>
-            <span class="tab-ic"><t.Icon size={23} /></span>
+            <span class="tab-ic"><Ic name={t.icon} size={22} sw={1.9} /></span>
             <span class="tab-lb">{t.label}</span>
           </a>
         ))}

@@ -5,7 +5,7 @@ import { POIS, CATS, poiById } from '../data/pois.js'
 import { TRIP } from '../data/trip.js'
 import { useList, useStore, getItem, upsert } from '../lib/store.js'
 import { gmaps, vibrate } from '../lib/util.js'
-import { IcLocate, IcLayers } from './Icons.jsx'
+import { Ic, icSvg } from './Ic.jsx'
 import { toast } from './Sheet.jsx'
 
 // Teselas estándar de OpenStreetMap; el modo noche se hace con un filtro CSS
@@ -15,7 +15,7 @@ function icon(p, visited) {
   const c = CATS[p.cat]?.color || '#fff'
   return L.divIcon({
     className: 'pin-wrap',
-    html: `<div class="pin${visited ? ' visited' : ''}" style="--c:${c}"><span>${p.emoji}</span></div>`,
+    html: `<div class="pin${visited ? ' visited' : ''}" style="--c:${c}"><span>${icSvg(p.icon, 17)}</span></div>`,
     iconSize: [36, 36], iconAnchor: [18, 34], popupAnchor: [0, -30],
   })
 }
@@ -34,7 +34,7 @@ export default function MapView({ params }) {
     const m = L.map(el.current, { zoomControl: false, attributionControl: true, tap: true }).setView(TRIP.center, 14)
     tiles.current = L.tileLayer(TILE_URL, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m)
     m.on('contextmenu', e => { // pulsación larga = marcar casa
-      if (confirm('¿Marcar aquí nuestro apartamento? 🏠')) { upsert('place', 'place-home', { ll: [e.latlng.lat, e.latlng.lng] }); toast('Casa guardada 🏠'); vibrate(20) }
+      if (confirm('¿Marcar aquí nuestro apartamento?')) { upsert('place', 'place-home', { ll: [e.latlng.lat, e.latlng.lng] }); toast('Casa guardada'); vibrate(20) }
     })
     map.current = m
     const ro = new ResizeObserver(() => m.invalidateSize())
@@ -59,7 +59,7 @@ export default function MapView({ params }) {
   useEffect(() => {
     homeM.current?.remove()
     if (home?.ll) {
-      homeM.current = L.marker(home.ll, { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="pin home"><span>🏠</span></div>', iconSize: [40, 40], iconAnchor: [20, 38] }), zIndexOffset: 1000 })
+      homeM.current = L.marker(home.ll, { icon: L.divIcon({ className: 'pin-wrap', html: '<div class="pin home"><span>' + icSvg('house', 18) + '</span></div>', iconSize: [40, 40], iconAnchor: [20, 38] }), zIndexOffset: 1000 })
         .bindPopup('<b>Nuestro apartamento</b><br><small>Mantén pulsado en otro punto para moverlo</small>').addTo(map.current)
     }
   }, [home?.ll?.join()])
@@ -76,7 +76,7 @@ export default function MapView({ params }) {
     if (id === 'home') {
       const h = getItem('place-home')
       if (h?.ll) { m.flyTo(h.ll, 17, { duration: 0.8 }); setTimeout(() => homeM.current?.openPopup(), 850) }
-      else toast('Mantén pulsado el mapa para marcar la casa 🏠')
+      else toast('Mantén pulsado el mapa para marcar la casa')
       return
     }
     const p = poiById[id]
@@ -94,7 +94,7 @@ export default function MapView({ params }) {
       const id = b.dataset.visit
       const v = !visited[id]
       upsert('visited', 'visited-' + id, { v })
-      vibrate(12); toast(v ? '¡Visitado! ✓' : 'Desmarcado')
+      vibrate(12); toast(v ? '¡Visitado!' : 'Desmarcado')
       map.current.closePopup()
     }
     el.current.addEventListener('click', h)
@@ -120,14 +120,14 @@ export default function MapView({ params }) {
       <div ref={el} class="map" />
       <div class="map-chips scroll-x">
         {Object.entries(CATS).map(([k, c]) => (
-          <button key={k} class={'chip glass' + (cats.includes(k) ? ' on' : '')} style={{ '--c': c.color }} onClick={() => toggle(k)}>{c.emoji} {c.label}</button>
+          <button key={k} class={'chip glass' + (cats.includes(k) ? ' on' : '')} style={{ '--c': c.color }} onClick={() => toggle(k)}><Ic name={c.icon} size={14} /> {c.label}</button>
         ))}
       </div>
       <div class="map-fabs">
-        <button class="icon-btn glass" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Cambiar estilo del mapa"><IcLayers /></button>
-        <button class={'icon-btn glass' + (locating ? ' spin' : '')} onClick={locate} aria-label="Mi ubicación"><IcLocate /></button>
+        <button class="icon-btn glass" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Cambiar estilo del mapa"><Ic name="layers" size={22} /></button>
+        <button class={'icon-btn glass' + (locating ? ' spin' : '')} onClick={locate} aria-label="Mi ubicación"><Ic name="locate" size={22} /></button>
       </div>
-      {!home && <div class="map-hint glass">Mantén pulsado el mapa para marcar vuestro apartamento 🏠</div>}
+      {!home && <div class="map-hint glass">Mantén pulsado el mapa para marcar vuestro apartamento</div>}
     </div>
   )
 }
@@ -136,16 +136,16 @@ function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;'
 
 function popupHtml(p, v) {
   return `<div class="pop">
-    <div class="pop-cat" style="--c:${CATS[p.cat].color}">${CATS[p.cat].emoji} ${esc(CATS[p.cat].label)}</div>
+    <div class="pop-cat" style="--c:${CATS[p.cat].color}">${icSvg(CATS[p.cat].icon, 13)} ${esc(CATS[p.cat].label)}</div>
     <h3>${esc(p.name)}</h3>
-    ${p.when ? `<p class="pop-when">📅 ${esc(p.when)}</p>` : ''}
+    ${p.when ? `<p class="pop-when">${icSvg('calendar', 13)} ${esc(p.when)}</p>` : ''}
     <p>${esc(p.desc)}</p>
-    ${p.approx ? '<p class="pop-when">📍 Ubicación aproximada</p>' : ''}
+    ${p.approx ? '<p class="pop-when">' + icSvg('map-pin', 13) + ' Ubicación aproximada</p>' : ''}
     <div class="pop-act">
-      <a href="${gmaps(p.ll)}" target="_blank" rel="noopener">🧭 Cómo llegar</a>
-      ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 Enlace</a>` : ''}
-      ${p.booking ? `<a href="#/cartera?open=${p.booking}">🎟️ Reserva</a>` : ''}
-      <button data-visit="${p.id}" class="${v ? 'on' : ''}">${v ? '✓ Visitado' : '○ Visitado'}</button>
+      <a href="${gmaps(p.ll)}" target="_blank" rel="noopener">${icSvg('navigation', 14)} Cómo llegar</a>
+      ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${icSvg('link', 14)} Enlace</a>` : ''}
+      ${p.booking ? `<a href="#/cartera?open=${p.booking}">${icSvg('ticket', 14)} Reserva</a>` : ''}
+      <button data-visit="${p.id}" class="${v ? 'on' : ''}">${icSvg(v ? 'circle-check' : 'circle', 14)} Visitado</button>
     </div>
   </div>`
 }

@@ -1,11 +1,10 @@
-// Almacén local (offline-first) + sincronización con Supabase vía RPC.
-// Sin VITE_SUPABASE_* la app funciona en "modo local" (datos solo en este móvil).
+// Almacén local (offline-first) + sincronización en tiempo real con Firebase (Auth + Firestore).
+// Sin VITE_FIREBASE_* la app funciona en "modo local" (datos solo en este móvil).
 import { useEffect, useState } from 'preact/hooks'
 import { SEED } from '../data/trip.js'
+import { FB_ENABLED, fb, pinPassword } from './fb.js'
 
-const URL_ = import.meta.env.VITE_SUPABASE_URL
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
-export const REMOTE = !!(URL_ && KEY)
+export const REMOTE = FB_ENABLED
 
 const LS = 'vad:v1'
 const listeners = new Set()
@@ -32,6 +31,7 @@ function set(patch) {
   listeners.forEach(l => l(S))
 }
 export const getState = () => S
+export const NOBODY = { id: '', name: '', color: '#ffffff' }
 
 export function useStore(sel = s => s) {
   const [v, setV] = useState(() => sel(S))
@@ -71,35 +71,34 @@ export function remove(id) {
   queueSync()
 }
 
-// ---------- RPC ----------
-async function rpc(fn, args = {}) {
-  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    // Claves antiguas (JWT "eyJ…") van también en Authorization; las nuevas "sb_publishable_…" solo en apikey
-    headers: { apikey: KEY, ...(KEY.startsWith('eyJ') ? { Authorization: `Bearer ${KEY}` } : {}), 'Content-Type': 'application/json' },
-    body: JSON.stringify(args),
-  })
-  const txt = await r.text()
-  const body = txt ? JSON.parse(txt) : null
-  if (!r.ok) {
-    const msg = body?.message || r.statusText
-    const e = new Error(msg); e.code = msg; throw e
-  }
-  if (body && typeof body === 'object' && body.error) { const e = new Error(body.error); e.code = body.error; throw e }
-  return body
-}
+// ---------- errores ----------
+const fail = code => { const e = new Error(code); e.code = code; return e }
 
 export function errorText(e) {
   const m = String(e?.code || e?.message || e)
-  if (m.startsWith('LOCKED')) return `Demasiados intentos. Espera ${m.split(':')[1] || 15} min.`
   return ({
     BAD_PIN: 'PIN incorrecto',
-    FULL: 'Ya hay dos personas registradas 💑',
+    LOCKED: 'Demasiados intentos. Espera unos minutos.',
+    FULL: 'Ya hay dos personas registradas',
     PIN_FORMAT: 'El PIN debe tener de 4 a 8 cifras',
     NAME_FORMAT: 'Nombre de 2 a 24 letras',
     NO_USER: 'Usuario no encontrado',
     SESSION_INVALID: 'Sesión caducada',
+    OFFLINE: 'Sin conexión',
+    'auth/invalid-credential': 'PIN incorrecto',
+    'auth/wrong-password': 'PIN incorrecto',
+    'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.',
+    'auth/network-request-failed': 'Sin conexión',
+    'permission-denied': 'Sin permiso (¿perfil no autorizado?)',
+    unavailable: 'Sin conexión',
   })[m] || (m.includes('Failed to fetch') ? 'Sin conexión' : m)
+}
+function authErr(e) {
+  const c = e?.code || ''
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/invalid-login-credentials') return fail('BAD_PIN')
+  if (c === 'auth/too-many-requests') return fail('LOCKED')
+  if (c === 'auth/network-request-failed') return fail('OFFLINE')
+  return e
 }
 
 // ---------- auth ----------
@@ -108,25 +107,55 @@ async function sha(s) {
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')
 }
 
+async function membersRef() {
+  const { F, db } = await fb()
+  return F.doc(db, 'meta', 'members')
+}
+
 export async function refreshUsers() {
   if (!REMOTE) return S.localUsers.map(({ pinHash, salt, ...u }) => u)
   try {
-    const st = await rpc('app_status')
-    set({ users: st.users })
-    return st.users
+    const { F } = await fb()
+    const snap = await F.getDoc(await membersRef())
+    const users = (snap.exists() ? snap.data().users : []).map(u => ({ id: u.uid, name: u.name, color: u.color, login: u.login }))
+    set({ users })
+    return users
   } catch { return S.users }
 }
 
 export async function register(name, pin, color) {
-  if (!/^\d{4,8}$/.test(pin)) throw { code: 'PIN_FORMAT' }
+  if (!/^\d{4,8}$/.test(pin)) throw fail('PIN_FORMAT')
+  name = name.trim()
+  if (name.length < 2 || name.length > 24) throw fail('NAME_FORMAT')
   if (REMOTE) {
-    const r = await rpc('app_register', { p_name: name, p_pin: pin, p_color: color })
-    set({ session: r })
+    const { A, F, auth, db } = await fb()
+    if ((await refreshUsers()).length >= 2) throw fail('FULL')
+    const login = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '@venezia-a-due.app'
+    let cred
+    try { cred = await A.createUserWithEmailAndPassword(auth, login, pinPassword(pin, login)) } catch (e) { throw authErr(e) }
+    const uid = cred.user.uid
+    const profile = { uid, name, color, login }
+    try {
+      await F.runTransaction(db, async tx => {
+        const ref = F.doc(db, 'meta', 'members')
+        const snap = await tx.get(ref)
+        if (!snap.exists()) tx.set(ref, { uids: [uid], users: [profile] })
+        else {
+          const d = snap.data()
+          if (d.uids.length >= 2) throw fail('FULL')
+          tx.set(ref, { uids: [...d.uids, uid], users: [...d.users, profile] })
+        }
+      })
+    } catch (e) {
+      await A.deleteUser(cred.user).catch(() => {})
+      throw e.code === 'FULL' || e.code === 'permission-denied' ? fail('FULL') : e
+    }
+    set({ session: { token: 'fb', user: { id: uid, name, color } } })
     await refreshUsers()
   } else {
-    if (S.localUsers.length >= 2) throw { code: 'FULL' }
+    if (S.localUsers.length >= 2) throw fail('FULL')
     const salt = Math.random().toString(36).slice(2)
-    const u = { id: 'u-' + Date.now().toString(36), name: name.trim(), color, salt, pinHash: await sha(salt + pin) }
+    const u = { id: 'u-' + Date.now().toString(36), name, color, salt, pinHash: await sha(salt + pin) }
     set({ localUsers: [...S.localUsers, u], session: { token: 'local', user: { id: u.id, name: u.name, color } } })
   }
   await afterLogin()
@@ -134,30 +163,42 @@ export async function register(name, pin, color) {
 
 export async function login(userId, pin) {
   if (REMOTE) {
-    const r = await rpc('app_login', { p_user: userId, p_pin: pin })
-    set({ session: r })
+    const { A, auth } = await fb()
+    const u = S.users.find(x => x.id === userId) || (await refreshUsers()).find(x => x.id === userId)
+    if (!u) throw fail('NO_USER')
+    try { await A.signInWithEmailAndPassword(auth, u.login, pinPassword(pin, u.login)) } catch (e) { throw authErr(e) }
+    set({ session: { token: 'fb', user: { id: u.id, name: u.name, color: u.color } } })
   } else {
     const u = S.localUsers.find(x => x.id === userId)
-    if (!u) throw { code: 'NO_USER' }
-    if ((await sha(u.salt + pin)) !== u.pinHash) throw { code: 'BAD_PIN' }
+    if (!u) throw fail('NO_USER')
+    if ((await sha(u.salt + pin)) !== u.pinHash) throw fail('BAD_PIN')
     set({ session: { token: 'local', user: { id: u.id, name: u.name, color: u.color } } })
   }
   await afterLogin()
 }
 
 export async function changePin(oldPin, newPin) {
-  if (!/^\d{4,8}$/.test(newPin)) throw { code: 'PIN_FORMAT' }
-  if (REMOTE) return rpc('app_change_pin', { p_token: S.session.token, p_old: oldPin, p_new: newPin })
+  if (!/^\d{4,8}$/.test(newPin)) throw fail('PIN_FORMAT')
+  if (REMOTE) {
+    const { A, auth } = await fb()
+    const user = auth.currentUser
+    if (!user) throw fail('SESSION_INVALID')
+    try {
+      await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, pinPassword(oldPin, user.email)))
+      await A.updatePassword(user, pinPassword(newPin, user.email))
+    } catch (e) { throw authErr(e) }
+    return
+  }
   const u = S.localUsers.find(x => x.id === S.session.user.id)
-  if ((await sha(u.salt + oldPin)) !== u.pinHash) throw { code: 'BAD_PIN' }
+  if ((await sha(u.salt + oldPin)) !== u.pinHash) throw fail('BAD_PIN')
   const salt = Math.random().toString(36).slice(2)
-  set({ localUsers: S.localUsers.map(x => x.id === u.id ? { ...x, salt, pinHash: '' } : x) })
   const h = await sha(salt + newPin)
   set({ localUsers: S.localUsers.map(x => x.id === u.id ? { ...x, salt, pinHash: h } : x) })
 }
 
 export async function logout() {
-  if (REMOTE && S.session) rpc('app_logout', { p_token: S.session.token }).catch(() => {})
+  stopLive()
+  if (REMOTE) { const { A, auth } = await fb(); A.signOut(auth).catch(() => {}) }
   set({ session: null })
 }
 
@@ -174,50 +215,101 @@ async function afterLogin() {
     }
     return
   }
-  await sync(true)
+  startLive()
+  await sync()
 }
 
-// ---------- sync ----------
+// ---------- sincronización ----------
+// Bajada: escucha en tiempo real la colección "items" (lo que cambia la otra persona aparece al instante).
+// Subida: los cambios locales se marcan "dirty" y se envían en lote; si no hay red, se reintentan.
+let unsub = null, seededRemote = false
+function stopLive() { if (unsub) { unsub(); unsub = null } }
+
+async function startLive() {
+  if (!REMOTE || unsub) return
+  const { F, db, auth } = await fb()
+  if (!auth.currentUser || unsub) return
+  unsub = F.onSnapshot(F.collection(db, 'items'), { includeMetadataChanges: false }, snap => {
+    const items = { ...S.items }
+    for (const ch of snap.docChanges()) {
+      if (ch.type === 'removed') continue
+      const id = ch.doc.id
+      if (items[id]?.dirty) continue
+      const d = ch.doc.data()
+      items[id] = { id, kind: d.kind, data: d.data || {}, deleted: !!d.deleted, updated_at: d.updated_at, updated_by: d.updated_by, dirty: 0 }
+    }
+    denied = 0
+    const patch = { items, error: null }
+    if (!snap.metadata.fromCache) {
+      patch.lastSync = new Date().toISOString(); patch.online = true
+      if (!seededRemote) {
+        seededRemote = true
+        const have = new Set(snap.docs.map(d => d.id))
+        const missing = SEED.filter(s => !have.has(s.id))
+        if (missing.length) pushSeeds(missing)
+      }
+    }
+    set(patch)
+  }, err => {
+    unsub = null
+    set({ error: errorText(err) })
+    // Justo tras registrarse, la regla de miembros puede tardar un instante: reintenta antes de cerrar sesión
+    if (err.code === 'permission-denied') {
+      if (++denied >= 4) { denied = 0; set({ session: null }) } else setTimeout(startLive, 1500 * denied)
+    } else setTimeout(startLive, 5000)
+  })
+}
+let denied = 0
+
+// Semillas (plan y reservas iniciales): solo si el servidor aún no las tiene; nunca pisan ediciones.
+async function pushSeeds(missing) {
+  const { F, db, auth } = await fb()
+  for (const s of missing) {
+    try {
+      await F.runTransaction(db, async tx => {
+        const ref = F.doc(db, 'items', s.id)
+        if ((await tx.get(ref)).exists()) return
+        tx.set(ref, { kind: s.kind, data: s.data, deleted: false, updated_at: new Date().toISOString(), updated_by: auth.currentUser.uid })
+      })
+    } catch {}
+  }
+}
+
 let syncT, syncing = false, again = false
-export function queueSync(ms = 700) {
+export function queueSync(ms = 500) {
   if (!REMOTE) return
   clearTimeout(syncT)
   syncT = setTimeout(() => sync(), ms)
 }
 
-export async function sync(full = false) {
+const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(fail('OFFLINE')), ms))])
+
+export async function sync() {
   if (!REMOTE || !S.session) return
   if (syncing) { again = true; return }
   syncing = true
   set({ syncing: true })
   try {
+    const { F, db, auth } = await fb()
+    if (!auth.currentUser) { await auth.authStateReady?.() }
+    if (!auth.currentUser) { set({ session: null }); return }
+    startLive()
     const dirty = Object.values(S.items).filter(i => i.dirty)
+    for (let k = 0; k < dirty.length; k += 400) {
+      const batch = F.writeBatch(db)
+      for (const i of dirty.slice(k, k + 400)) {
+        batch.set(F.doc(db, 'items', i.id), { kind: i.kind, data: i.data, deleted: !!i.deleted, updated_at: i.updated_at, updated_by: auth.currentUser.uid })
+      }
+      await timeout(batch.commit(), 15000)
+    }
     if (dirty.length) {
-      await rpc('app_push', { p_token: S.session.token, p_items: dirty.map(({ id, kind, data, deleted }) => ({ id, kind, data, deleted })) })
       const items = { ...S.items }
       for (const d of dirty) if (items[d.id]?.dirty === d.dirty) items[d.id] = { ...items[d.id], dirty: 0 }
-      set({ items })
+      set({ items, lastSync: new Date().toISOString() })
     }
-    // De vez en cuando, descarga completa para no perder nada por carreras de reloj
-    const since = full || !S.lastSync || Math.random() < 0.08 ? null : S.lastSync
-    const r = await rpc('app_pull', { p_token: S.session.token, p_since: since })
-    const items = since ? { ...S.items } : Object.fromEntries(Object.entries(S.items).filter(([, i]) => i.dirty))
-    for (const it of r.items) {
-      if (items[it.id]?.dirty) continue
-      items[it.id] = { ...it, dirty: 0 }
-    }
-    set({ items, lastSync: r.now, error: null, online: true })
-    if (!since) {
-      // Semillas: solo las que el servidor no tiene todavía (no pisa ediciones)
-      const missing = SEED.filter(s => !items[s.id])
-      if (missing.length) {
-        await rpc('app_push', { p_token: S.session.token, p_items: missing, p_only_new: true })
-        again = true
-      }
-    }
+    set({ error: null })
     refreshUsers()
   } catch (e) {
-    if (String(e.code).includes('SESSION_INVALID')) set({ session: null })
     set({ error: errorText(e) })
   } finally {
     syncing = false
@@ -226,12 +318,17 @@ export async function sync(full = false) {
   }
 }
 
-// Sincroniza al volver a la app, al recuperar conexión y cada 20 s si está visible
+// Al abrir: recupera la sesión de Firebase guardada en el móvil y conecta el tiempo real
 if (typeof window !== 'undefined') {
+  if (REMOTE && S.session) {
+    fb().then(({ A, auth }) => A.onAuthStateChanged(auth, u => {
+      if (u) { startLive(); sync() } else if (S.session) set({ session: null })
+    }))
+  }
   window.addEventListener('online', () => { set({ online: true }); sync() })
   window.addEventListener('offline', () => set({ online: false }))
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync())
-  setInterval(() => document.visibilityState === 'visible' && sync(), 20000)
+  setInterval(() => document.visibilityState === 'visible' && Object.values(S.items).some(i => i.dirty) && sync(), 20000)
 }
 
 // ---------- copia de seguridad / datos privados ----------

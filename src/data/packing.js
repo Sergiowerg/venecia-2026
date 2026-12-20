@@ -1,11 +1,11 @@
 // Sugerencias para las maletas (diciembre en Venecia: 0–9 °C, humedad, posible lluvia y acqua alta)
 export const PACK_CATS = {
-  docs: { label: 'Documentos', emoji: '🪪' },
-  ropa: { label: 'Ropa', emoji: '🧥' },
-  calzado: { label: 'Calzado', emoji: '🥾' },
-  higiene: { label: 'Neceser', emoji: '🧴' },
-  tech: { label: 'Electrónica', emoji: '🔌' },
-  otros: { label: 'Otros', emoji: '🎒' },
+  docs: { label: 'Documentos', icon: 'id-card' },
+  ropa: { label: 'Ropa', icon: 'shirt' },
+  calzado: { label: 'Calzado', icon: 'footprints' },
+  higiene: { label: 'Neceser', icon: 'shower' },
+  tech: { label: 'Electrónica', icon: 'plug' },
+  otros: { label: 'Otros', icon: 'backpack' },
 }
 
 export const PACK_SUGGEST = {
@@ -17,6 +17,6 @@ export const PACK_SUGGEST = {
   otros: ['Paraguas plegable', 'Mochila pequeña (≤40×30×20 para San Marcos)', 'Botella de agua reutilizable', 'Bolsa de la compra', 'Pañuelos', 'Gafas de sol'],
 }
 
-export const PACK_EMOJI = {
-  docs: '🪪', ropa: '👕', calzado: '👟', higiene: '🪥', tech: '🔋', otros: '🎒',
+export const PACK_ICON = {
+  docs: 'id-card', ropa: 'shirt', calzado: 'footprints', higiene: 'shower', tech: 'battery', otros: 'backpack',
 }

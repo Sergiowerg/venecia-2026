@@ -1,0 +1,27 @@
+{
+  "appId": "app.veneziaadue",
+  "appName": "Venezia a due",
+  "webDir": "dist",
+  "backgroundColor": "#0b1430",
+  "android": {
+    "backgroundColor": "#0b1430",
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "launchAutoHide": true,
+      "backgroundColor": "#0b1430",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

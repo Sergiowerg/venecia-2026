@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { PHRASES, VENEXIAN } from '../data/phrases.js'
-import { IcSpeak, IcMic, IcSwap, IcCopy } from './Icons.jsx'
+import { Ic } from './Ic.jsx'
 import { toast } from './Sheet.jsx'
 import { vibrate } from '../lib/util.js'
+import { NATIVE, nativeSpeak, nativeListen } from '../lib/native.js'
 
 let voices = []
 function loadVoices() { voices = speechSynthesis?.getVoices?.() || [] }
 if (typeof speechSynthesis !== 'undefined') { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices }
 
 export function speak(text, lang = 'it-IT', rate = 0.9) {
+  if (NATIVE) return nativeSpeak(text, lang, rate).catch(() => toast('Instala la voz italiana en Ajustes de Android > Texto a voz'))
   if (typeof speechSynthesis === 'undefined') return toast('Tu móvil no permite leer en voz alta')
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(text)
@@ -42,13 +44,18 @@ export function Translator() {
       const r = await fetch('https://api.mymemory.translated.net/get?' + new URLSearchParams({ q: t.slice(0, 450), langpair: `${from}|${to}` }))
       const j = await r.json()
       setOut(j.responseData?.translatedText || '')
-    } catch { setOut('⚠️ Sin conexión: usa las frases de abajo') }
+    } catch { setOut('Sin conexión: usa las frases de abajo') }
     setBusy(false)
   }
 
   useEffect(() => { clearTimeout(timer.current); timer.current = setTimeout(() => translate(txt), 600); return () => clearTimeout(timer.current) }, [txt, dir])
 
   function listen() {
+    const lang = from === 'es' ? 'es-ES' : 'it-IT'
+    if (NATIVE) {
+      setListening(true); vibrate(15)
+      return nativeListen(lang, setTxt, () => setListening(false)).catch(e => { setListening(false); toast(e.message) })
+    }
     if (!SR) return toast('Reconocimiento de voz no disponible')
     const r = new SR()
     r.lang = from === 'es' ? 'es-ES' : 'it-IT'
@@ -65,27 +72,27 @@ export function Translator() {
     <div class="translator">
       <section class="card tr-box stagger" style="--i:0">
         <div class="tr-dir">
-          <span>{from === 'es' ? '🇪🇸 Español' : '🇮🇹 Italiano'}</span>
-          <button class="icon-btn swap" onClick={() => { setDir(from === 'es' ? 'it-es' : 'es-it'); setTxt(out.startsWith('⚠️') ? '' : out); vibrate(8) }} aria-label="Cambiar idioma"><IcSwap /></button>
-          <span>{to === 'it' ? '🇮🇹 Italiano' : '🇪🇸 Español'}</span>
+          <span class="lang"><b class="flag">{from.toUpperCase()}</b>{from === 'es' ? 'Español' : 'Italiano'}</span>
+          <button class="icon-btn swap" onClick={() => { setDir(from === 'es' ? 'it-es' : 'es-it'); setTxt(out.startsWith('Sin conexión') ? '' : out); vibrate(8) }} aria-label="Cambiar idioma"><Ic name="refresh" size={20} /></button>
+          <span class="lang"><b class="flag">{to.toUpperCase()}</b>{to === 'it' ? 'Italiano' : 'Español'}</span>
         </div>
         <div class="tr-in">
           <textarea class="field" rows={2} placeholder={from === 'es' ? 'Escribe o dicta en español…' : 'Scrivi o detta in italiano…'} value={txt} onInput={e => setTxt(e.currentTarget.value)} />
-          <button class={'mic' + (listening ? ' on' : '')} onClick={listen} aria-label="Dictar"><IcMic /></button>
+          <button class={'mic' + (listening ? ' on' : '')} onClick={listen} aria-label="Dictar"><Ic name="mic" size={20} /></button>
         </div>
         <div class={'tr-out' + (busy ? ' busy' : '')}>
           <p>{out || <span class="muted">La traducción aparece aquí</span>}</p>
-          {out && !out.startsWith('⚠️') && (
+          {out && !out.startsWith('Sin conexión') && (
             <div class="tr-act">
-              <button class="icon-btn" onClick={() => speak(out, to === 'it' ? 'it-IT' : 'es-ES')} aria-label="Escuchar"><IcSpeak /></button>
-              <button class="icon-btn" onClick={() => { navigator.clipboard?.writeText(out); toast('Copiado') }} aria-label="Copiar"><IcCopy /></button>
+              <button class="icon-btn" onClick={() => speak(out, to === 'it' ? 'it-IT' : 'es-ES')} aria-label="Escuchar"><Ic name="volume" size={20} /></button>
+              <button class="icon-btn" onClick={() => { navigator.clipboard?.writeText(out); toast('Copiado') }} aria-label="Copiar"><Ic name="copy" size={20} /></button>
               {to === 'it' && <button class="btn small" onClick={() => setBigText(out)}>Mostrar</button>}
             </div>
           )}
         </div>
       </section>
 
-      <input class="field search" placeholder="🔎 Buscar frase…" value={q} onInput={e => setQ(e.currentTarget.value)} />
+      <input class="field search" placeholder="Buscar frase…" value={q} onInput={e => setQ(e.currentTarget.value)} />
 
       <div class="phr-cats">
         {filtered.map((c, ci) => {
@@ -93,14 +100,14 @@ export function Translator() {
           return (
             <section key={c.id} class={'card acc stagger' + (open ? ' open' : '')} style={`--i:${ci + 1}`}>
               <button class="acc-h" onClick={() => setOpenCat(openCat === c.id ? null : c.id)} aria-expanded={!!open}>
-                <span>{c.emoji} {c.title}</span><small class="muted">{c.items.length}</small>
+                <span class="inl"><Ic name={c.icon} size={18} /> {c.title}</span><small class="muted">{c.items.length}</small>
               </button>
               {open && (
                 <ul class="phr">
                   {c.items.map(([es, it, pr]) => (
                     <li key={it} onClick={() => { speak(it); vibrate(6) }}>
                       <div><b class="it">{it}</b><span>{es}</span><i class="muted">{pr}</i></div>
-                      <IcSpeak size={20} />
+                      <Ic name="volume" size={20} />
                     </li>
                   ))}
                 </ul>
@@ -111,7 +118,7 @@ export function Translator() {
       </div>
 
       <section class="card stagger" style="--i:9">
-        <h3>🏷️ Palabras de los carteles venecianos</h3>
+        <h3 class="inl"><Ic name="tag" size={18} /> Palabras de los carteles venecianos</h3>
         <dl class="vocab">{VENEXIAN.map(([w, d]) => <div key={w}><dt>{w}</dt><dd>{d}</dd></div>)}</dl>
       </section>
       <p class="tiny center">Toca una frase para oírla en italiano. Traducción libre: MyMemory (requiere conexión).</p>

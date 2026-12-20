@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { forwardRef } from 'preact/compat'
-import { useList, useStore, upsert, remove, allUsers } from '../lib/store.js'
-import { PACK_CATS, PACK_SUGGEST, PACK_EMOJI } from '../data/packing.js'
+import { useList, useStore, NOBODY, upsert, remove, allUsers } from '../lib/store.js'
+import { PACK_CATS, PACK_SUGGEST, PACK_ICON } from '../data/packing.js'
 import { vibrate } from '../lib/util.js'
-import { IcPlus, IcTrash } from './Icons.jsx'
+import { Ic, icSvg } from './Ic.jsx'
 import { toast } from './Sheet.jsx'
 
 export function Packing() {
-  const me = useStore(s => s.session.user)
+  const me = useStore(s => s.session?.user) || NOBODY
   useStore(s => s.users)
   const users = allUsers()
   const owners = [...users.map(u => ({ id: u.id, name: u.id === me.id ? `${u.name} (yo)` : u.name, color: u.color })), { id: 'shared', name: 'Compartido', color: '#f6c66b' }]
@@ -25,7 +25,7 @@ export function Packing() {
   const ownerInfo = owners.find(o => o.id === owner) || owners[0]
 
   useEffect(() => {
-    if (pct === 1 && prev.current < 1 && mine.length) { setBurst(b => b + 1); vibrate([20, 60, 20, 60, 80]); toast('¡Maleta lista! 🎉') }
+    if (pct === 1 && prev.current < 1 && mine.length) { setBurst(b => b + 1); vibrate([20, 60, 20, 60, 80]); toast('¡Maleta lista!') }
     prev.current = pct
   }, [pct])
 
@@ -40,7 +40,7 @@ export function Packing() {
     const nd = !item.done
     upsert('pack', item.id, { done: nd })
     vibrate(nd ? 14 : 6)
-    if (nd && ev && bagRef.current) fly(ev.currentTarget, bagRef.current, PACK_EMOJI[item.cat] || '🎒')
+    if (nd && ev && bagRef.current) fly(ev.currentTarget, bagRef.current, PACK_ICON[item.cat] || 'backpack')
   }
 
   const shown = mine.filter(i => filter === 'all' ? true : filter === 'todo' ? !i.done : i.done)
@@ -64,7 +64,7 @@ export function Packing() {
         <Suitcase ref={bagRef} pct={pct} color={ownerInfo.color} items={mine.filter(i => i.done)} burst={burst} />
         <div class="bag-info">
           <h2>{Math.round(pct * 100)}<small>%</small></h2>
-          <p>{mine.length ? `${done} metidos · ${mine.length - done} faltan` : 'Lista vacía: añade cosas 👇'}</p>
+          <p>{mine.length ? `${done} metidos · ${mine.length - done} faltan` : 'Lista vacía: añade cosas abajo'}</p>
         </div>
       </section>
 
@@ -74,20 +74,20 @@ export function Packing() {
 
       <form class="add-row" onSubmit={e => { e.preventDefault(); add() }}>
         <select class="field cat-sel" value={cat} onChange={e => setCat(e.currentTarget.value)} aria-label="Categoría">
-          {Object.entries(PACK_CATS).map(([k, c]) => <option key={k} value={k}>{c.emoji}</option>)}
+          {Object.entries(PACK_CATS).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
         </select>
         <input class="field" placeholder={`Añadir a ${ownerInfo.name.replace(' (yo)', '')}…`} value={name} onInput={e => setName(e.currentTarget.value)} />
-        <button class="icon-btn primary" type="submit" aria-label="Añadir"><IcPlus /></button>
+        <button class="icon-btn primary" type="submit" aria-label="Añadir"><Ic name="plus" size={22} /></button>
       </form>
       {sugg.length > 0 && (
         <div class="sugg scroll-x">
-          {sugg.map(s => <button key={s} class="chip ghost" onClick={() => add(s, cat)}>＋ {s}</button>)}
+          {sugg.map(s => <button key={s} class="chip ghost" onClick={() => add(s, cat)}><Ic name="plus" size={13} /> {s}</button>)}
         </div>
       )}
 
       {groups.map(([k, l]) => (
         <section key={k} class="pack-group">
-          <h3 class="sec-t">{PACK_CATS[k].emoji} {PACK_CATS[k].label} <small class="muted">{l.filter(i => i.done).length}/{l.length}</small></h3>
+          <h3 class="sec-t inl"><Ic name={PACK_CATS[k].icon} size={17} /> {PACK_CATS[k].label} <small class="muted">{l.filter(i => i.done).length}/{l.length}</small></h3>
           <ul class="pack-list">
             {l.map(i => (
               <li key={i.id} class={'pack-item' + (i.done ? ' done' : '')}>
@@ -95,13 +95,13 @@ export function Packing() {
                   <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
                 </button>
                 <span class="pi-name" onClick={e => toggle(i, e)}>{i.name}</span>
-                <button class="icon-btn tiny-btn" onClick={() => { remove(i.id); vibrate(6) }} aria-label="Quitar"><IcTrash size={16} /></button>
+                <button class="icon-btn tiny-btn" onClick={() => { remove(i.id); vibrate(6) }} aria-label="Quitar"><Ic name="trash" size={16} /></button>
               </li>
             ))}
           </ul>
         </section>
       ))}
-      {!mine.length && <p class="empty">Toca las sugerencias para empezar rápido ✨</p>}
+      {!mine.length && <p class="empty">Toca las sugerencias para empezar rápido</p>}
     </div>
   )
 }
@@ -131,7 +131,7 @@ const Suitcase = forwardRef(function Suitcase({ pct, color, items, burst }, ref)
         <circle cx="48" cy="210" r="8" class="sc-wheel" /><circle cx="152" cy="210" r="8" class="sc-wheel" />
       </svg>
       <div class="sc-items">
-        {shown.map((it, k) => <span key={it.id} class="sc-it" style={`--k:${k}`}>{PACK_EMOJI[it.cat] || '🎒'}</span>)}
+        {shown.map((it, k) => <span key={it.id} class="sc-it" style={`--k:${k}`}><Ic name={PACK_ICON[it.cat] || 'backpack'} size={18} /></span>)}
       </div>
       <div class="sc-tag">{full ? '¡LISTA!' : `${Math.round(pct * 100)}%`}</div>
       {burst > 0 && <Confetti key={burst} />}
@@ -144,12 +144,12 @@ function Confetti() {
   return <div class="confetti">{Array.from({ length: 34 }, (_, i) => <i key={i} style={`--x:${Math.random() * 260 - 130}px;--y:${-Math.random() * 220 - 60}px;--r:${Math.random() * 720 - 360}deg;--d:${Math.random() * 0.3}s;background:${cs[i % cs.length]}`} />)}</div>
 }
 
-// Emoji que vuela desde la lista hasta la maleta
-function fly(fromEl, toEl, emoji) {
+// Icono que vuela desde la lista hasta la maleta
+function fly(fromEl, toEl, icon) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect()
   const el = document.createElement('div')
-  el.className = 'flyer'; el.textContent = emoji
+  el.className = 'flyer'; el.innerHTML = icSvg(icon, 26)
   el.style.left = a.left + a.width / 2 - 14 + 'px'; el.style.top = a.top + a.height / 2 - 14 + 'px'
   document.body.appendChild(el)
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height * 0.45 - (a.top + a.height / 2)
