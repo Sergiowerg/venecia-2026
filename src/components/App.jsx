@@ -15,6 +15,7 @@ import { Packing } from './Packing.jsx'
 import { Settings } from './Settings.jsx'
 
 const MapView = lazy(() => import('./MapView.jsx'))
+const Album = lazy(() => import('./Album.jsx').then(m => ({ default: m.Album })))
 
 const TABS = [
   { id: 'hoy', label: 'Hoy', icon: 'house' },
@@ -29,6 +30,7 @@ const SUB = {
   islas: ['Murano · Torcello · Burano', Islands],
   maletas: ['Maletas', Packing],
   ajustes: ['Ajustes', Settings],
+  album: ['Álbum privado', Album],
 }
 
 function parseHash() {
@@ -58,7 +60,7 @@ export function App() {
   else if (route === 'mapa') page = <Suspense fallback={<div class="loader" />}><MapView params={params} /></Suspense>
   else if (route === 'cartera') page = <Wallet params={params} />
   else if (route === 'mas') page = <More />
-  else if (sub) { const C = sub[1]; page = <C params={params} /> }
+  else if (sub) { const C = sub[1]; page = <Suspense fallback={<div class="loader" />}><C params={params} /></Suspense> }
   else page = <Home />
 
   return (

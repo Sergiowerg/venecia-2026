@@ -17,6 +17,11 @@ export function fb() {
     const app = initializeApp(CFG)
     const auth = A.initializeAuth(app, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence] })
     const db = F.initializeFirestore(app, { ignoreUndefinedProperties: true })
+    // Solo para pruebas locales con el emulador de Firebase (nunca en la app publicada)
+    if (import.meta.env.DEV && import.meta.env.VITE_FB_EMULATOR === '1') {
+      A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+      F.connectFirestoreEmulator(db, '127.0.0.1', 8080)
+    }
     return { A, F, auth, db }
   })()
   return ready

@@ -97,6 +97,7 @@ export function errorText(e) {
     'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.',
     'auth/network-request-failed': 'Sin conexión',
     'permission-denied': 'Sin permiso (¿perfil no autorizado?)',
+    VAULT_REWRAP: 'PIN cambiado, pero el álbum sigue con el PIN anterior: úsalo para abrirlo.',
     unavailable: 'Sin conexión',
   })[m] || (m.includes('Failed to fetch') ? 'Sin conexión' : m)
 }
@@ -194,6 +195,8 @@ export async function changePin(oldPin, newPin) {
       await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, pinPassword(oldPin, user.email)))
       await A.updatePassword(user, pinPassword(newPin, user.email))
     } catch (e) { throw authErr(e) }
+    // La llave del álbum privado va protegida con el PIN: se vuelve a cifrar con el nuevo
+    try { const v = await import('./vault.js'); await v.rewrapPin(oldPin, newPin) } catch { throw fail('VAULT_REWRAP') }
     return
   }
   const u = S.localUsers.find(x => x.id === S.session.user.id)
@@ -205,6 +208,7 @@ export async function changePin(oldPin, newPin) {
 
 export async function logout() {
   stopLive()
+  import('./vault.js').then(v => { v.lock(); v.clearCache() }).catch(() => {})
   if (REMOTE) { const { A, auth } = await fb(); A.signOut(auth).catch(() => {}) }
   set({ session: null })
 }

@@ -16,6 +16,7 @@ function useNow(ms = 1000) {
 }
 
 const INDEX = [
+  ['album', 'images', 'Álbum privado', 'Vuestras fotos y vídeos, cifrados'],
   ['cartera', 'ticket', 'Reservas', 'Vuelos, hotel, visitas y códigos'],
   ['maletas', 'luggage', 'Maletas', 'Lo que lleva cada uno y lo que falta'],
   ['mapa', 'tree', 'Navidad en el mapa', 'Mercadillos, pistas de hielo, belenes', { cat: 'navidad' }],

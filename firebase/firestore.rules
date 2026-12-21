@@ -47,6 +47,60 @@ service cloud.firestore {
         && id.size() <= 80;
     }
 
+    // ---------- Álbum privado (todo llega ya cifrado desde el móvil) ----------
+    function isBytes(v, max) { return v is bytes && v.size() <= max; }
+
+    // Llave pública + llave privada cifrada con el PIN de cada persona.
+    // Solo su dueño la escribe y la llave pública no se puede cambiar una vez creada.
+    match /vault/{uid} {
+      allow read: if isMember();
+      allow create: if isMember() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'pub', 'salt', 'iv', 'wpriv'])
+        && request.resource.data.pub is string && request.resource.data.pub.size() <= 400
+        && isBytes(request.resource.data.salt, 32) && isBytes(request.resource.data.iv, 16)
+        && isBytes(request.resource.data.wpriv, 400);
+      allow update: if isMember() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'pub', 'salt', 'iv', 'wpriv'])
+        && request.resource.data.pub == resource.data.pub
+        && isBytes(request.resource.data.salt, 32) && isBytes(request.resource.data.iv, 16)
+        && isBytes(request.resource.data.wpriv, 400);
+      allow delete: if false;
+    }
+
+    // Llave del álbum envuelta para cada persona. Inmutable.
+    match /albumkey/{uid} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && uid in membersDoc().data.uids
+        && request.resource.data.keys().hasOnly(['from', 'iv', 'wk'])
+        && request.resource.data.from == request.auth.uid
+        && isBytes(request.resource.data.iv, 16) && isBytes(request.resource.data.wk, 64);
+      allow update, delete: if false;
+    }
+
+    // Fotos y vídeos: ficha cifrada + trozos cifrados
+    match /album/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && id.size() <= 40
+        && request.resource.data.keys().hasOnly(['by', 'at', 'n', 'size', 'thumb', 'meta'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 60
+        && request.resource.data.size is int && request.resource.data.size <= 53000000
+        && isBytes(request.resource.data.thumb, 300000) && isBytes(request.resource.data.meta, 4000);
+      allow update: if false;
+      allow delete: if isMember();
+
+      match /c/{n} {
+        allow read: if isMember();
+        allow create: if isMember() && n.size() <= 2
+          && request.resource.data.keys().hasOnly(['d'])
+          && isBytes(request.resource.data.d, 950000);
+        allow update: if false;
+        allow delete: if isMember();
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

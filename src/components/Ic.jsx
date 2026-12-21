@@ -10,6 +10,7 @@ import {
   Waves, Check, Plus, Delete, ArrowRight, ArrowUp, ArrowDown, Volume2, Mic, Copy, Trash2, Pencil, Link, RefreshCw, Layers,
   LocateFixed, X, ChevronLeft, ChevronRight, LayoutGrid, Calendar, Search, Mountain, Scissors, Bath, Shield, Package, Flag, Moon,
   CircleCheck, Circle, Wifi, WifiOff, Hotel, Music, Brush, Shell, Fish, Croissant, Beer, Gamepad2, Gauge, Eye,
+  Images, ImagePlus, Film, Play, Share2, LockOpen, ShieldCheck, HardDrive,
 } from 'lucide'
 
 const REG = {
@@ -33,6 +34,7 @@ const REG = {
   bath: Bath, shield: Shield, package: Package, flag: Flag, moon: Moon, 'circle-check': CircleCheck, circle: Circle,
   wifi: Wifi, 'wifi-off': WifiOff, hotel: Hotel, music: Music, brush: Brush, shell: Shell, fish: Fish, croissant: Croissant,
   beer: Beer, game: Gamepad2, gauge: Gauge, eye: Eye,
+  images: Images, 'image-plus': ImagePlus, film: Film, play: Play, share: Share2, unlock: LockOpen, 'shield-check': ShieldCheck, drive: HardDrive,
 }
 
 export const hasIcon = n => !!REG[n]

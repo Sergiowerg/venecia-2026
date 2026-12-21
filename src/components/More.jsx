@@ -2,6 +2,7 @@ import { navigate } from '../lib/util.js'
 import { Ic } from './Ic.jsx'
 
 const ITEMS = [
+  ['album', 'images', 'Álbum privado', 'Vuestras fotos y vídeos, cifrados', '#a8342a', null, 'hero'],
   ['islas', 'compass', 'Murano · Torcello · Burano', 'Guía para el 24 de diciembre', '#b8862b', null, 'burano'],
   ['mapa', 'tree', 'Mapa navideño', 'Mercadillos, pista de hielo, luces', '#b5552f', { cat: 'navidad' }, 'natale'],
   ['tiempo', 'waves', 'Tiempo y mareas', 'Qué ponerse cada día y acqua alta', '#2f6f73', null, 'acqua'],
