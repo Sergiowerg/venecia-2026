@@ -10,7 +10,7 @@ export function Packing() {
   const me = useStore(s => s.session?.user) || NOBODY
   useStore(s => s.users)
   const users = allUsers()
-  const owners = [...users.map(u => ({ id: u.id, name: u.id === me.id ? `${u.name} (yo)` : u.name, color: u.color })), { id: 'shared', name: 'Compartido', color: '#f6c66b' }]
+  const owners = [...users.map(u => ({ id: u.id, name: u.id === me.id ? `${u.name} (yo)` : u.name, color: u.color })), { id: 'shared', name: 'Compartido', color: '#b8862b' }]
   const [owner, setOwner] = useState(me.id)
   const [filter, setFilter] = useState('all')
   const [name, setName] = useState('')
@@ -140,7 +140,7 @@ const Suitcase = forwardRef(function Suitcase({ pct, color, items, burst }, ref)
 })
 
 function Confetti() {
-  const cs = ['#ff5d73', '#f6c66b', '#3fd3b5', '#7aa2ff', '#c98bff', '#fff']
+  const cs = ['#a8342a', '#b8862b', '#2f6f73', '#27406b', '#7a4e7a', '#1e2a3e']
   return <div class="confetti">{Array.from({ length: 34 }, (_, i) => <i key={i} style={`--x:${Math.random() * 260 - 130}px;--y:${-Math.random() * 220 - 60}px;--r:${Math.random() * 720 - 360}deg;--d:${Math.random() * 0.3}s;background:${cs[i % cs.length]}`} />)}</div>
 }
 

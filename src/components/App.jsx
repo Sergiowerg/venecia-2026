@@ -13,7 +13,6 @@ import { Translator } from './Translator.jsx'
 import { Islands } from './Islands.jsx'
 import { Packing } from './Packing.jsx'
 import { Settings } from './Settings.jsx'
-import { Snow } from './Snow.jsx'
 
 const MapView = lazy(() => import('./MapView.jsx'))
 
@@ -49,7 +48,7 @@ export function App() {
   }, [])
   useEffect(() => { if (session) sync() }, [session?.token])
 
-  if (!session) return <><Snow /><Login /></>
+  if (!session) return <Login />
 
   const sub = SUB[route]
   const activeTab = sub ? 'mas' : route
@@ -75,7 +74,7 @@ export function App() {
       <nav class="tabbar">
         {TABS.map(t => (
           <a key={t.id} href={'#/' + t.id} class={'tab' + (activeTab === t.id ? ' on' : '')} aria-label={t.label}>
-            <span class="tab-ic"><Ic name={t.icon} size={22} sw={1.9} /></span>
+            <span class="tab-ic"><Ic name={t.icon} size={22} sw={1.6} /></span>
             <span class="tab-lb">{t.label}</span>
           </a>
         ))}

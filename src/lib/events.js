@@ -2,14 +2,14 @@ import { list } from './store.js'
 import { romeDate, toMin } from './util.js'
 
 export const BOOK_TYPES = {
-  flight: { label: 'Vuelo', icon: 'plane', color: '#7aa2ff' },
-  bus: { label: 'Bus', icon: 'bus', color: '#3fd3b5' },
-  boat: { label: 'Barco / góndola', icon: 'sailboat', color: '#4cc3ff' },
-  museum: { label: 'Visita', icon: 'landmark', color: '#f6c66b' },
-  food: { label: 'Restaurante', icon: 'utensils', color: '#ff8a5d' },
-  stay: { label: 'Alojamiento', icon: 'house', color: '#c98bff' },
-  parking: { label: 'Parking', icon: 'parking', color: '#9fb1d1' },
-  other: { label: 'Otro', icon: 'ticket', color: '#ff5d73' },
+  flight: { label: 'Vuelo', icon: 'plane', color: '#27406b' },
+  bus: { label: 'Bus', icon: 'bus', color: '#2f6f73' },
+  boat: { label: 'Barco / góndola', icon: 'sailboat', color: '#3c7a99' },
+  museum: { label: 'Visita', icon: 'landmark', color: '#b8862b' },
+  food: { label: 'Restaurante', icon: 'utensils', color: '#b5552f' },
+  stay: { label: 'Alojamiento', icon: 'house', color: '#7a4e7a' },
+  parking: { label: 'Parking', icon: 'parking', color: '#7a7265' },
+  other: { label: 'Otro', icon: 'ticket', color: '#a8342a' },
 }
 
 // Une plan + reservas de un día en una línea de tiempo ordenada

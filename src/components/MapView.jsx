@@ -23,7 +23,7 @@ function icon(p, visited) {
 export default function MapView({ params }) {
   const el = useRef(), map = useRef(), layers = useRef({}), tiles = useRef(), me = useRef(), homeM = useRef()
   const [cats, setCats] = useState(() => params.cat ? [params.cat] : Object.keys(CATS))
-  const [theme, setTheme] = useState('dark')
+  const [theme, setTheme] = useState('light')
   const [locating, setLocating] = useState(false)
   useStore(s => s.items)
   const visited = Object.fromEntries(useList('visited').map(v => [v.id.replace('visited-', ''), v.v]))

@@ -106,7 +106,8 @@ function Tide({ data, day, s }) {
   const pts = tideSeries(data, day)
   const lvl = tideLevel(s.tideMax)
   if (!pts.length) return (
-    <section class="card stagger" style="--i:3">
+    <section class="card tide-card stagger" style="--i:3">
+      <div class="tide-art"><img src="art/acqua.webp" alt="" loading="lazy" width="900" height="600" /></div>
       <h3 class="inl"><Ic name="waves" size={18} /> Marea (acqua alta)</h3>
       <p class="muted">La previsión de marea solo llega a ~8 días vista.</p>
       <a class="btn ghost wide" href="https://www.comune.venezia.it/it/content/previsioni-marea" target="_blank" rel="noopener">Previsión oficial del Comune</a>
@@ -116,10 +117,11 @@ function Tide({ data, day, s }) {
   const x = i => (i / (pts.length - 1)) * W, y = v => H - ((v - min) / (max - min)) * H
   const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.cm).toFixed(1)}`).join('')
   return (
-    <section class="card stagger" style="--i:3">
+    <section class="card tide-card stagger" style="--i:3">
+      <div class="tide-art"><img src="art/acqua.webp" alt="" loading="lazy" width="900" height="600" /></div>
       <div class="card-h"><h3 class="inl"><Ic name="waves" size={18} /> Marea (acqua alta)</h3><span class={'tone ' + lvl.tone}>{lvl.label}</span></div>
       <svg class="tide" viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={`Marea máxima ${s.tideMax} centímetros`}>
-        <defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3fd3b5" stop-opacity=".5" /><stop offset="1" stop-color="#3fd3b5" stop-opacity="0" /></linearGradient></defs>
+        <defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#27406b" stop-opacity=".22" /><stop offset="1" stop-color="#27406b" stop-opacity="0" /></linearGradient></defs>
         {[80, 110].map(t => t < max && <g key={t}><line x1="0" x2={W} y1={y(t)} y2={y(t)} class={'thr t' + t} /><text x={W - 2} y={y(t) - 3} text-anchor="end" class="thr-l">{t} cm</text></g>)}
         <path d={path + `L${W},${H}L0,${H}Z`} fill="url(#tg)" class="tide-fill" />
         <path d={path} class="tide-line" />

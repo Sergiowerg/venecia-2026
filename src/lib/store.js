@@ -9,11 +9,18 @@ export const REMOTE = FB_ENABLED
 const LS = 'vad:v1'
 const listeners = new Set()
 
+// Perfiles creados con la paleta antigua: se muestran con su equivalente sobrio
+const TONE = { '#ff5d73': '#a8342a', '#3fd3b5': '#2f6f73', '#7aa2ff': '#27406b', '#f6c66b': '#b8862b', '#c98bff': '#7a4e7a', '#ffb547': '#c0702a' }
+export const tone = c => TONE[String(c || '').toLowerCase()] || c
+
 let S = load()
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(LS))
-    if (raw && raw.items) return { syncing: false, online: navigator.onLine, error: null, ...raw }
+    if (raw && raw.items) {
+      if (raw.session?.user) raw.session.user.color = tone(raw.session.user.color)
+      return { syncing: false, online: navigator.onLine, error: null, ...raw }
+    }
   } catch {}
   return { items: {}, lastSync: null, session: null, users: [], localUsers: [], seeded: false, syncing: false, online: navigator.onLine, error: null }
 }
@@ -117,7 +124,7 @@ export async function refreshUsers() {
   try {
     const { F } = await fb()
     const snap = await F.getDoc(await membersRef())
-    const users = (snap.exists() ? snap.data().users : []).map(u => ({ id: u.uid, name: u.name, color: u.color, login: u.login }))
+    const users = (snap.exists() ? snap.data().users : []).map(u => ({ id: u.uid, name: u.name, color: tone(u.color), login: u.login }))
     set({ users })
     return users
   } catch { return S.users }
@@ -167,12 +174,12 @@ export async function login(userId, pin) {
     const u = S.users.find(x => x.id === userId) || (await refreshUsers()).find(x => x.id === userId)
     if (!u) throw fail('NO_USER')
     try { await A.signInWithEmailAndPassword(auth, u.login, pinPassword(pin, u.login)) } catch (e) { throw authErr(e) }
-    set({ session: { token: 'fb', user: { id: u.id, name: u.name, color: u.color } } })
+    set({ session: { token: 'fb', user: { id: u.id, name: u.name, color: tone(u.color) } } })
   } else {
     const u = S.localUsers.find(x => x.id === userId)
     if (!u) throw fail('NO_USER')
     if ((await sha(u.salt + pin)) !== u.pinHash) throw fail('BAD_PIN')
-    set({ session: { token: 'local', user: { id: u.id, name: u.name, color: u.color } } })
+    set({ session: { token: 'local', user: { id: u.id, name: u.name, color: tone(u.color) } } })
   }
   await afterLogin()
 }

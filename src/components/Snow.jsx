@@ -36,19 +36,19 @@ export function Gondola({ class: cls = '' }) {
   return (
     <svg class={'gondola ' + cls} viewBox="0 0 320 120" aria-hidden="true">
       <defs>
-        <linearGradient id="wv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3fd3b5" stop-opacity=".55" /><stop offset="1" stop-color="#1e6fff" stop-opacity=".05" /></linearGradient>
+        <linearGradient id="wv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f6f73" stop-opacity=".55" /><stop offset="1" stop-color="#1e6fff" stop-opacity=".05" /></linearGradient>
       </defs>
       <g class="g-boat">
-        <path d="M40 78c40 14 180 16 236-8 6-3 12-10 14-18-6 6-12 9-20 10-60 8-150 8-222 0-4 2-6 10-8 16z" fill="#0b1430" stroke="#f6c66b" stroke-width="2" />
-        <path d="M282 52c4-8 4-18-2-26l8 2c4 8 4 16-2 26z" fill="#f6c66b" />
-        <path d="M52 66c-6-4-8-10-6-16" stroke="#f6c66b" stroke-width="2" fill="none" />
-        <rect x="140" y="54" width="44" height="10" rx="3" fill="#ff5d73" />
+        <path d="M40 78c40 14 180 16 236-8 6-3 12-10 14-18-6 6-12 9-20 10-60 8-150 8-222 0-4 2-6 10-8 16z" fill="#0b1430" stroke="#b8862b" stroke-width="2" />
+        <path d="M282 52c4-8 4-18-2-26l8 2c4 8 4 16-2 26z" fill="#b8862b" />
+        <path d="M52 66c-6-4-8-10-6-16" stroke="#b8862b" stroke-width="2" fill="none" />
+        <rect x="140" y="54" width="44" height="10" rx="3" fill="#a8342a" />
         <g class="g-man">
           <circle cx="226" cy="24" r="6" fill="#eef2ff" />
-          <path d="M218 20h16l-2-4h-12z" fill="#0b1430" stroke="#f6c66b" stroke-width="1.2" />
+          <path d="M218 20h16l-2-4h-12z" fill="#0b1430" stroke="#b8862b" stroke-width="1.2" />
           <path d="M226 30v22M226 36l-10 10M226 36l12 6M226 52l-5 10M226 52l5 10" stroke="#eef2ff" stroke-width="3" stroke-linecap="round" />
-          <path d="M238 42 270 102" stroke="#f6c66b" stroke-width="2.4" stroke-linecap="round" />
-          <path d="M219 34h14v6h-14z" fill="#ff5d73" /><path d="M219 42h14v3h-14z" fill="#eef2ff" />
+          <path d="M238 42 270 102" stroke="#b8862b" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M219 34h14v6h-14z" fill="#a8342a" /><path d="M219 42h14v3h-14z" fill="#eef2ff" />
         </g>
       </g>
       <path class="w1" d="M0 88c20 0 20-6 40-6s20 6 40 6 20-6 40-6 20 6 40 6 20-6 40-6 20 6 40 6 20-6 40-6 20 6 40 6 20-6 40-6 20 6 40 6v40H0z" fill="url(#wv)" />

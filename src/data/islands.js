@@ -21,7 +21,7 @@ export const ISLANDS = [
   },
   {
     id: 'torcello', name: 'Torcello', icon: 'church', time: '10:15 – 11:15 · 1 h',
-    grad: 'linear-gradient(135deg,#0f7a5a 0%,#3fd3b5 60%,#d8f7a1 100%)',
+    grad: 'linear-gradient(135deg,#0f7a5a 0%,#2f6f73 60%,#d8f7a1 100%)',
     intro: 'El primer asentamiento de la laguna: llegó a tener miles de habitantes y hoy vive casi nadie. Silencio, campo y la iglesia más antigua de la zona.',
     route: 'Del embarcadero, ~10 min por el sendero del canal (pasando el Ponte del Diavolo) hasta la catedral y Santa Fosca.',
     must: [
@@ -37,7 +37,7 @@ export const ISLANDS = [
   },
   {
     id: 'burano', name: 'Burano', icon: 'palette', time: '11:20 – 14:12 · ≈3 h',
-    grad: 'linear-gradient(135deg,#ff5d73 0%,#ffb547 50%,#3fd3b5 100%)',
+    grad: 'linear-gradient(135deg,#a8342a 0%,#c0702a 50%,#2f6f73 100%)',
     intro: 'Las casas de colores (se dice que para que los pescadores encontraran la suya entre la niebla; hoy los colores los autoriza el ayuntamiento) y la tradición del encaje.',
     route: 'Via Baldassarre Galuppi (calle principal) | Piazza Galuppi (Museo del Merletto y San Martino) | Casa de Bepi Suà | comer en Tipico J03 | puente de madera a Mazzorbo si sobra tiempo.',
     must: [

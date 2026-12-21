@@ -2,12 +2,12 @@
 // Fechas navideñas 2026: guías locales y Comune di Venezia; conviene confirmarlas en veneziaunica.it.
 
 export const CATS = {
-  navidad: { label: 'Navidad', icon: 'tree', color: '#ff5d73' },
-  visita: { label: 'Visitar', icon: 'landmark', color: '#7aa2ff' },
-  comer: { label: 'Comer y tomar algo', icon: 'coffee', color: '#ffb547' },
-  compras: { label: 'Compras', icon: 'shopping-bag', color: '#c98bff' },
-  islas: { label: 'Murano · Torcello · Burano', icon: 'compass', color: '#3fd3b5' },
-  transporte: { label: 'Transporte', icon: 'ship', color: '#9fb1d1' },
+  navidad: { label: 'Navidad', icon: 'tree', color: '#a8342a' },
+  visita: { label: 'Visitar', icon: 'landmark', color: '#27406b' },
+  comer: { label: 'Comer y tomar algo', icon: 'coffee', color: '#c0702a' },
+  compras: { label: 'Compras', icon: 'shopping-bag', color: '#7a4e7a' },
+  islas: { label: 'Murano · Torcello · Burano', icon: 'compass', color: '#2f6f73' },
+  transporte: { label: 'Transporte', icon: 'ship', color: '#7a7265' },
 }
 
 export const POIS = [

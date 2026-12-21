@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "icons": "node scripts/make-icons.mjs",
-    "android:assets": "node scripts/make-android-assets.mjs && capacitor-assets generate --android --iconBackgroundColor #0b1430 --splashBackgroundColor #0b1430 --splashBackgroundColorDark #0b1430",
+    "android:assets": "node scripts/make-android-assets.mjs && capacitor-assets generate --android --iconBackgroundColor #f3ecdf --splashBackgroundColor #f3ecdf --splashBackgroundColorDark #f3ecdf",
     "android:sync": "vite build --mode android && cap sync android",
     "android:open": "cap open android",
     "apk": "node scripts/apk.mjs"
@@ -21,6 +21,9 @@
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.7.1",
     "@capacitor/splash-screen": "^8.0.2",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@fontsource/caveat": "^5.3.1",
     "firebase": "^13.5.1",
     "leaflet": "^1.9.4",
     "lucide": "^1.94.0",

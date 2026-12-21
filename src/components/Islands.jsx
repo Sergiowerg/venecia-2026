@@ -16,12 +16,14 @@ export function Islands({ params }) {
         {ISLANDS.map(x => <button key={x.id} class={x.id === id ? 'on' : ''} onClick={() => { setId(x.id); vibrate(6) }}><Ic name={x.icon} size={16} /> {x.name}</button>)}
       </div>
 
-      <section class="isl-hero stagger" key={id} style={{ background: isl.grad }}>
-        <span class="isl-emoji"><Ic name={isl.icon} size={78} sw={1.4} /></span>
-        <h2>{isl.name}</h2>
-        <p class="isl-time inl"><Ic name="clock" size={16} /> {isl.time}</p>
-        <div class="isl-prog"><div style={{ width: `${(done / isl.must.length) * 100}%` }} /></div>
-        <small>{done}/{isl.must.length} vistos</small>
+      <section class="isl-hero stagger" key={id}>
+        <div class="isl-img"><img src={`art/${isl.id}.webp`} alt={isl.name} width="900" height="600" /></div>
+        <div class="isl-txt">
+          <h2>{isl.name}</h2>
+          <p class="isl-time inl"><Ic name="clock" size={16} /> {isl.time}</p>
+          <div class="isl-prog"><div style={{ width: `${(done / isl.must.length) * 100}%` }} /></div>
+          <small>{done}/{isl.must.length} vistos</small>
+        </div>
       </section>
 
       <p class="lead stagger" style="--i:1">{isl.intro}</p>

@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'preact/hooks'
 import { refreshUsers, login, register, errorText, REMOTE } from '../lib/store.js'
 import { vibrate } from '../lib/util.js'
-import { Gondola } from './Snow.jsx'
 import { Ic } from './Ic.jsx'
 
-const COLORS = ['#ff5d73', '#3fd3b5', '#7aa2ff', '#f6c66b', '#c98bff']
+const COLORS = ['#a8342a', '#2f6f73', '#27406b', '#b8862b', '#7a4e7a']
 
 export function Login() {
   const [users, setUsers] = useState(null)
@@ -50,8 +49,8 @@ export function Login() {
 
   return (
     <div class="login">
+      <div class="login-art"><img src="art/rialto.webp" alt="" width="900" height="1200" /></div>
       <div class="login-hero">
-        <Gondola />
         <h1 class="brand">Venezia <em>a due</em></h1>
         <p class="sub">23 – 26 dicembre · solo para nosotros dos</p>
       </div>
