@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
 import { useStore, REMOTE } from '../lib/store.js'
-import { unlock, lock, vaultState, onVault, watchAlbum, thumbUrl, fetchBlob, upload, remove, vaultError, whoName, QUOTA, MAX_VIDEO } from '../lib/vault.js'
-import { saveFile, shareFile, NATIVE } from '../lib/native.js'
+import { unlock, lock, vaultState, onVault, watchAlbum, thumbUrl, fetchBlob, upload, remove, vaultError, whoName, QUOTA, MAX_VIDEO_IN } from '../lib/vault.js'
+import { saveFile as saveRaw, shareFile as shareRaw, NATIVE } from '../lib/native.js'
+import { toStandard } from '../lib/compress.js'
+
+// Al guardar o compartir se "descomprime" a un formato normal (JPEG / MP4)
+const saveFile = async (b, n) => saveRaw(await toStandard(b), n)
+const shareFile = async (b, n) => shareRaw(await toStandard(b), n)
 import { vibrate } from '../lib/util.js'
 import { toast } from './Sheet.jsx'
 import { Ic } from './Ic.jsx'
@@ -93,11 +98,11 @@ function Gallery() {
     const list = [...files]
     input.current.value = ''
     for (const f of list) {
-      if (f.type.startsWith('video/') && f.size > MAX_VIDEO) { toast('Vídeo de más de 50 MB: recórtalo antes'); continue }
-      if (used + f.size > QUOTA) { toast('El álbum está lleno (≈900 MB)'); break }
+      if (f.type.startsWith('video/') && f.size > MAX_VIDEO_IN) { toast('Vídeo demasiado grande: recórtalo antes'); continue }
+      if (used + Math.min(f.size, 50e6) > QUOTA) { toast('El álbum está lleno (≈900 MB)'); break }
       const qid = Math.random().toString(36).slice(2)
-      setQueue(q => [...q, { qid, name: f.name, p: 0 }])
-      try { await upload(f, p => setQueue(q => q.map(x => x.qid === qid ? { ...x, p } : x))) }
+      setQueue(q => [...q, { qid, name: f.name, p: 0, ph: 'En cola' }])
+      try { await upload(f, (p, ph) => setQueue(q => q.map(x => x.qid === qid ? { ...x, p, ph: ph || x.ph } : x))) }
       catch (e) { toast(vaultError(e)) }
       setQueue(q => q.filter(x => x.qid !== qid))
     }
@@ -144,7 +149,7 @@ function Gallery() {
       </div>
 
       {queue.map(q => (
-        <div class="up-row" key={q.qid}><Ic name="upload" size={16} /><span>{q.name}</span><div class="up-bar"><div style={{ width: q.p * 100 + '%' }} /></div></div>
+        <div class="up-row" key={q.qid}><Ic name="upload" size={16} /><span>{q.name}</span><small class="muted">{q.ph} {Math.round(q.p * 100)}%</small><div class="up-bar"><div style={{ width: q.p * 100 + '%' }} /></div></div>
       ))}
 
       {items && !items.length && <p class="empty">Aún no hay fotos. ¡La primera, en el Rialto!</p>}
@@ -158,7 +163,7 @@ function Gallery() {
         </section>
       ))}
 
-      <p class="tiny center">Fotos reducidas a 2048 px y sin datos de ubicación. Vídeos hasta 50 MB. {NATIVE ? 'Al guardar van a Documentos › Venezia a due.' : ''}</p>
+      <p class="tiny center">Todo se comprime en el móvil antes de subir (fotos 2048 px sin ubicación, vídeos a 720p) y al guardar vuelve a JPEG o MP4 normal. {NATIVE ? 'Al guardar van a Documentos › Venezia a due.' : ''}</p>
       {view >= 0 && items?.[view] && createPortal(<Viewer items={items} i={view} setI={setView} />, document.body)}
     </div>
   )
@@ -204,7 +209,7 @@ function Viewer({ items, i, setI }) {
     <div class="viewer" onTouchStart={e => { x0.current = e.touches[0].clientX }} onTouchEnd={e => { if (x0.current == null) return; const dx = e.changedTouches[0].clientX - x0.current; if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1); x0.current = null }}>
       <div class="viewer-top">
         <button class="icon-btn" onClick={() => setI(-1)} aria-label="Cerrar"><Ic name="x" size={24} /></button>
-        <div class="viewer-info"><b>{whoName(it.by)}</b><small>{fmtDate(it.meta.taken || it.at)} · {mb(it.size)}</small></div>
+        <div class="viewer-info"><b>{whoName(it.by)}</b><small>{fmtDate(it.meta.taken || it.at)} · {mb(it.size)}{it.meta.orig > it.size * 1.2 ? ` (era ${mb(it.meta.orig)})` : ''}</small></div>
         <span class="muted small">{i + 1}/{items.length}</span>
       </div>
       <div class="viewer-media">

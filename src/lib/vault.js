@@ -9,6 +9,7 @@
 // · Las llaves descifradas viven solo en memoria: el álbum se bloquea al salir de la app
 //   un rato o al cerrar sesión, y para abrirlo hay que volver a poner el PIN.
 import { fb, pinPassword } from './fb.js'
+import { encodeImage, compressVideo, PHOTO_MAX, PHOTO_Q } from './compress.js'
 import { getState } from './store.js'
 
 const S = crypto.subtle
@@ -16,7 +17,9 @@ const ITER = 600000
 const CHUNK = 900000                 // bytes por trozo (Firestore admite ~1 MiB por documento)
 export const MAX_VIDEO = 50 * 1024 * 1024
 export const QUOTA = 900 * 1024 * 1024 // margen bajo el 1 GiB gratuito de Firestore
-const PHOTO_MAX = 2048, THUMB_MAX = 480
+const THUMB_MAX = 400
+// Vídeo original que se acepta (se recomprime en el móvil); lo que se sube no pasa de MAX_VIDEO
+export const MAX_VIDEO_IN = 4 * 1024 * 1024 * 1024
 
 const te = new TextEncoder(), td = new TextDecoder()
 const rnd = n => crypto.getRandomValues(new Uint8Array(n))
@@ -224,14 +227,6 @@ export async function clearCache() {
 }
 
 // ---------- preparar archivos ----------
-async function toJpeg(bitmap, max, q) {
-  const sc = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
-  const w = Math.round(bitmap.width * sc), h = Math.round(bitmap.height * sc)
-  const c = document.createElement('canvas'); c.width = w; c.height = h
-  c.getContext('2d').drawImage(bitmap, 0, 0, w, h)
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q))
-  return { u8: new Uint8Array(await blob.arrayBuffer()), w, h }
-}
 
 function videoFrame(file) {
   return new Promise((res, rej) => {
@@ -247,34 +242,41 @@ function videoFrame(file) {
   })
 }
 
-// Sube un archivo cifrado. onProgress(0..1)
+// Sube un archivo comprimido y cifrado. onProgress(0..1, fase)
 export async function upload(file, onProgress = () => {}) {
   if (!mem?.album) throw err('LOCKED_ALBUM')
   const { F, db } = await fb()
   const isVideo = file.type.startsWith('video/')
   let data, thumb, meta
   if (isVideo) {
-    if (file.size > MAX_VIDEO) throw err('TOO_BIG')
+    if (file.size > MAX_VIDEO_IN) throw err('TOO_BIG')
     const fr = await videoFrame(file).catch(() => null)
-    thumb = fr ? (await toJpeg(fr.bm, THUMB_MAX, 0.72)).u8 : new Uint8Array()
-    data = new Uint8Array(await file.arrayBuffer())
-    meta = { kind: 'video', mime: file.type || 'video/mp4', name: file.name, taken: file.lastModified || Date.now(), w: fr?.w, h: fr?.h, dur: fr?.dur }
+    thumb = fr ? (await encodeImage(fr.bm, THUMB_MAX, 0.7)).u8 : new Uint8Array()
+    onProgress(0, 'Comprimiendo')
+    const small = await compressVideo(file, p => onProgress(p * 0.7, 'Comprimiendo'))
+    // Si no se puede comprimir (o no gana nada) se sube el original, si cabe
+    const use = small && small.blob.size < file.size ? small.blob : file
+    if (use.size > MAX_VIDEO) throw err(small ? 'TOO_LONG' : 'TOO_BIG')
+    data = new Uint8Array(await use.arrayBuffer())
+    meta = { kind: 'video', mime: use.type || 'video/mp4', name: file.name.replace(/\.\w+$/, '') + (use === file ? (file.name.match(/\.\w+$/)?.[0] || '.mp4') : '.mp4'), taken: file.lastModified || Date.now(), w: small?.w || fr?.w, h: small?.h || fr?.h, dur: small?.dur || fr?.dur, orig: file.size }
   } else {
-    // Se vuelve a codificar: quita EXIF/GPS y reduce el tamaño
+    // Se vuelve a codificar en WebP: quita EXIF/GPS y ocupa mucho menos
+    onProgress(0, 'Comprimiendo')
     const bm = await createImageBitmap(file, { imageOrientation: 'from-image' })
-    const big = await toJpeg(bm, PHOTO_MAX, 0.86)
-    thumb = (await toJpeg(bm, THUMB_MAX, 0.72)).u8
+    const big = await encodeImage(bm, PHOTO_MAX, PHOTO_Q)
+    thumb = (await encodeImage(bm, THUMB_MAX, 0.7)).u8
     data = big.u8
-    meta = { kind: 'photo', mime: 'image/jpeg', name: file.name.replace(/\.\w+$/, '') + '.jpg', taken: file.lastModified || Date.now(), w: big.w, h: big.h }
+    meta = { kind: 'photo', mime: big.mime, name: file.name.replace(/\.\w+$/, '') + '.jpg', taken: file.lastModified || Date.now(), w: big.w, h: big.h, orig: file.size }
   }
   const ref = F.doc(F.collection(db, 'album'))
   const id = ref.id
   const n = Math.max(1, Math.ceil(data.length / CHUNK))
+  const base = isVideo ? 0.7 : 0.1
   for (let i = 0; i < n; i++) {
     const ct = await seal(mem.album, data.subarray(i * CHUNK, (i + 1) * CHUNK), `${id}:${i}`)
     await F.setDoc(F.doc(db, 'album', id, 'c', String(i)), { d: bytes(F, ct) })
     cachePut(`${id}:${i}`, ct)
-    onProgress((i + 1) / (n + 1))
+    onProgress(base + (1 - base) * (i + 1) / (n + 1), 'Subiendo')
   }
   await F.setDoc(ref, {
     by: mem.uid, at: F.serverTimestamp(), n, size: data.length,
@@ -310,7 +312,7 @@ const thumbs = new Map()
 export async function thumbUrl(item) {
   if (thumbs.has(item.id)) return thumbs.get(item.id)
   const raw = await open(mem.album, u8(item.thumbBytes), `${item.id}:thumb`)
-  const url = raw.length ? URL.createObjectURL(new Blob([raw], { type: 'image/jpeg' })) : ''
+  const url = raw.length ? URL.createObjectURL(new Blob([raw], { type: raw[0] === 0xff ? 'image/jpeg' : 'image/webp' })) : ''
   thumbs.set(item.id, url)
   return url
 }
@@ -347,7 +349,8 @@ export function vaultError(e) {
     LOCKED: 'Demasiados intentos. Espera unos minutos.',
     OFFLINE: 'Sin conexión.',
     SESSION_INVALID: 'Vuelve a entrar en la app.',
-    TOO_BIG: 'El vídeo pasa de 50 MB. Recórtalo en la galería y vuelve a intentarlo.',
+    TOO_BIG: 'Este vídeo es demasiado grande y el móvil no puede comprimirlo. Recórtalo en la galería y vuelve a intentarlo.',
+    TOO_LONG: 'Incluso comprimido, el vídeo pasa de 50 MB (≈4 minutos). Recórtalo en la galería y vuelve a intentarlo.',
     VIDEO_READ: 'No se pudo leer el vídeo.',
     LOCKED_ALBUM: 'El álbum está bloqueado.',
     MISSING: 'Falta parte del archivo en el servidor.',

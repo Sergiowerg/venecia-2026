@@ -29,6 +29,7 @@
     "firebase": "^13.5.1",
     "leaflet": "^1.9.4",
     "lucide": "^1.94.0",
+    "mediabunny": "^1.66.8",
     "preact": "^11.3.0"
   },
   "devDependencies": {
