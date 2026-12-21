@@ -7,3 +7,6 @@ dist/
 private/
 *.pem
 *.key
+
+# registros de Firebase
+*-debug.log
